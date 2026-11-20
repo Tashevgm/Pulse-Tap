@@ -5,6 +5,9 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { CookieConsent } from "@/components/cookie-consent";
 import { ClarityAnalytics } from "@/components/clarity-analytics";
+import { CommerceAnalytics } from "@/components/commerce-analytics";
+import { JsonLd } from "@/components/json-ld";
+import { absoluteUrl, siteUrl } from "@/lib/seo";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -13,11 +16,10 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.pulse-tap.com"),
+  metadataBase: new URL(siteUrl),
   icons: {
-    icon: [{ url: "/images/pulsetap-logo.png", type: "image/png" }],
-    shortcut: [{ url: "/images/pulsetap-logo.png", type: "image/png" }],
-    apple: [{ url: "/images/pulsetap-logo.png", type: "image/png" }]
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: [{ url: "/icon.svg", type: "image/svg+xml" }]
   },
   title: {
     default: "PulseTap | Smart NFC + QR Products",
@@ -48,12 +50,23 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en-GB" className={inter.variable}>
       <body className="font-sans antialiased">
+        <JsonLd data={{
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          "@id": absoluteUrl("/#organisation"),
+          name: "PulseTap",
+          url: siteUrl,
+          logo: absoluteUrl("/images/pulsetap-logo.png"),
+          email: "info@pulse-tap.com",
+          parentOrganization: { "@type": "Organization", name: "Pixel Solutions Ltd" }
+        }} />
         <Header />
         {children}
         <Footer />
         <ClarityAnalytics />
+        <CommerceAnalytics />
         <CookieConsent />
       </body>
     </html>

@@ -368,6 +368,10 @@ export function QrGenerator({
           <div className="mt-5 border-t border-white/10 pt-4 text-xs leading-5 text-white/40">
             No watermark. No trial. Static codes are generated only in your browser. Dynamic codes remain free and editable from your PulseTap account.
           </div>
+          <div className="mt-6 rounded-2xl border border-pulse/25 bg-pulse/5 p-4 text-sm leading-6">
+            <p className="font-semibold">Collecting Google reviews?</p>
+            <p className="mt-2 text-white/65">Put your review link on a <Link href="/products/google-review-card" data-tool-product="google-review-card" data-tool-source="qr" className="font-semibold text-pulse underline underline-offset-4">Google review card</Link> or a <Link href="/products/google-review-stand" data-tool-product="google-review-stand" data-tool-source="qr" className="font-semibold text-pulse underline underline-offset-4">counter stand</Link>. Customers can tap with NFC or scan the QR code.</p>
+          </div>
         </section>
       </div>
     </div>

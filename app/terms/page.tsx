@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { LegalPage } from "@/components/legal-page";
 
-export const metadata: Metadata = {
-  title: "Terms",
-  description: "PulseTap website, product, account and checkout terms."
-};
+export const metadata: Metadata = pageMetadata(
+  "/terms",
+  "Terms",
+  "PulseTap website, product, account and checkout terms."
+);
 
 export default function TermsPage() {
   return (

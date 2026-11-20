@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { privateRobots } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, LockKeyhole, Smartphone } from "lucide-react";
 import { LoginForm } from "@/components/login-form";
 import { safeInternalPath } from "@/lib/navigation";
 
 export const metadata: Metadata = {
+  robots: privateRobots,
   title: "Log In",
   description: "Log in to PulseTap to manage NFC and QR products."
 };

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { CircleHelp, Link2, MousePointerClick, QrCode, ScanLine, Smartphone, Wifi } from "lucide-react";
 
-export const metadata: Metadata = {
-  title: "Support",
-  description: "PulseTap onboarding guides for iPhone NFC, Android NFC, QR scanning and troubleshooting."
-};
+export const metadata: Metadata = pageMetadata(
+  "/support",
+  "NFC Card Setup & Support",
+  "Set up your PulseTap review card or stand. Find iPhone and Android NFC instructions, QR scanning help and activation troubleshooting."
+);
 
 const guides = [
   {

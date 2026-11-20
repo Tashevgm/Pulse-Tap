@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { privateRobots } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowLeft, Mail, ShieldCheck } from "lucide-react";
 import { ForgotPasswordForm } from "@/components/forgot-password-form";
 
 export const metadata: Metadata = {
+  robots: privateRobots,
   title: "Forgot Password",
   description: "Send a PulseTap password reset link to your email address."
 };

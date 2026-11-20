@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { privateRobots } from "@/lib/seo";
 import { LockKeyhole, ShieldCheck } from "lucide-react";
 import { ResetPasswordForm } from "@/components/reset-password-form";
 
 export const metadata: Metadata = {
+  robots: privateRobots,
   title: "Reset Password",
   description: "Set a new password for your PulseTap account."
 };

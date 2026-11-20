@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Activity, ArrowRight, QrCode, UserRound } from "lucide-react";
+import { Activity, ArrowRight } from "lucide-react";
+import { MobileNavigation } from "@/components/mobile-navigation";
 import { cookies } from "next/headers";
 import { getCurrentProfile } from "@/lib/user-repository";
 
@@ -35,23 +36,7 @@ export async function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/tools"
-            aria-label="Open PulseTap tools"
-            title="Tools"
-            className="focus-ring inline-grid h-9 w-9 place-items-center rounded-full border border-white/14 bg-white/8 text-white transition hover:bg-white/14 md:hidden"
-          >
-            <QrCode className="h-4 w-4" />
-          </Link>
-          {isSignedIn ? (
-            <Link
-              href="/dashboard"
-              aria-label="Open profile"
-              className="focus-ring inline-grid h-9 w-9 place-items-center rounded-full border border-white/14 bg-white/8 text-white transition hover:bg-white/14 md:hidden"
-            >
-              <UserRound className="h-4 w-4" />
-            </Link>
-          ) : null}
+          <MobileNavigation />
           {isSignedIn ? (
             <form action="/api/auth/logout" method="post" className="hidden sm:block">
               <button
@@ -64,7 +49,7 @@ export async function Header() {
           ) : (
             <Link
               href="/login"
-              className="focus-ring inline-flex h-9 items-center rounded-full border border-white/14 bg-white/8 px-3 text-sm font-semibold text-white transition hover:bg-white/14 sm:h-10 sm:px-4"
+              className="focus-ring hidden h-9 items-center rounded-full border border-white/14 bg-white/8 px-3 text-sm font-semibold text-white transition hover:bg-white/14 sm:inline-flex sm:h-10 sm:px-4"
             >
               Log In
             </Link>

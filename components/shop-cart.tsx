@@ -4,6 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowRight, Loader2, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { productDetailUrl } from "@/lib/product-urls";
+import { deliveryAmount, formatPrice, freeShippingThreshold } from "@/lib/commerce";
+import { trackCommerce } from "@/lib/commerce-analytics";
 
 type ShopItem = {
   id: string;
@@ -25,19 +28,12 @@ type CartLine = {
 
 type ShopCartProps = {
   items: ShopItem[];
+  variantIds?: string[];
+  initialVariantId?: string;
+  optionLabel?: string;
 };
 
 const storageKey = "pulsetap_cart";
-const deliveryAmount = 480;
-const freeShippingThreshold = 2000;
-
-function formatPrice(amount: number) {
-  return new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP"
-  }).format(amount / 100);
-}
-
 function readCart() {
   if (typeof window === "undefined") {
     return [];
@@ -55,8 +51,10 @@ function saveCart(cart: CartLine[]) {
   window.localStorage.setItem(storageKey, JSON.stringify(cart));
 }
 
-export function ShopCart({ items }: ShopCartProps) {
+export function ShopCart({ items, variantIds, initialVariantId, optionLabel }: ShopCartProps) {
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [cartReady, setCartReady] = useState(false);
+  const [selectedVariant, setSelectedVariant] = useState(initialVariantId ?? variantIds?.[0] ?? "");
   const [email, setEmail] = useState("");
   const [promoCode, setPromoCode] = useState("");
   const [needsEmail, setNeedsEmail] = useState(false);
@@ -66,11 +64,16 @@ export function ShopCart({ items }: ShopCartProps) {
 
   useEffect(() => {
     setCart(readCart());
+    setCartReady(true);
   }, []);
 
   useEffect(() => {
-    saveCart(cart);
-  }, [cart]);
+    if (cartReady) saveCart(cart);
+  }, [cart, cartReady]);
+
+  const variants = variantIds ? items.filter((item) => variantIds.includes(item.id)) : [];
+  const selectedItem = variants.find((item) => item.id === selectedVariant) ?? variants[0];
+  const visibleItems = selectedItem ? [selectedItem] : items;
 
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const cartItems = cart
@@ -85,6 +88,7 @@ export function ShopCart({ items }: ShopCartProps) {
   const total = subtotal > 0 ? subtotal + shippingAmount : 0;
 
   function updateQuantity(productId: string, quantity: number) {
+    if (quantity > getQuantity(productId)) trackCommerce("add_to_cart", variantIds ? "product" : "shop", productId);
     setCart((current) => {
       const nextQuantity = Math.max(0, Math.min(quantity, 20));
       const exists = current.some((line) => line.productId === productId);
@@ -141,6 +145,7 @@ export function ShopCart({ items }: ShopCartProps) {
         return;
       }
 
+      trackCommerce("begin_checkout", variantIds ? "product" : "shop");
       window.location.href = payload.url;
     } catch {
       setError("Could not start checkout.");
@@ -150,22 +155,38 @@ export function ShopCart({ items }: ShopCartProps) {
   }
 
   return (
-    <section id="shop-grid" className="px-5 py-14 pb-28 md:py-16 md:pb-16">
+    <section id={variantIds ? "buy-options" : "shop-grid"} className="scroll-mt-20 px-5 py-10 pb-28 md:py-12 md:pb-16">
       <div className="mx-auto grid max-w-7xl gap-6 xl:grid-cols-[1fr_380px]">
-        <div className="grid gap-5 md:grid-cols-2">
-          {items.map((item) => {
+        <div>
+          {variants.length > 1 ? (
+            <div className="mb-5">
+              <label htmlFor="review-product-option" className="block text-base font-semibold">{optionLabel}</label>
+              <select id="review-product-option" value={selectedItem.id} onChange={(event) => {
+                setSelectedVariant(event.target.value);
+                const url = new URL(window.location.href);
+                url.searchParams.set("variant", event.target.value);
+                window.history.replaceState(window.history.state, "", url);
+              }} className="focus-ring mt-3 min-h-12 w-full rounded-2xl border border-white/20 bg-steel px-4 py-3 text-base text-white">
+                {variants.map((item) => <option key={item.id} value={item.id}>{item.finish} — {formatPrice(item.unitAmount)}</option>)}
+              </select>
+            </div>
+          ) : null}
+          <div className={`grid gap-5 ${variantIds ? "" : "md:grid-cols-2"}`}>
+          {visibleItems.map((item) => {
             const quantity = getQuantity(item.id);
             const isProductPhoto = item.image.endsWith(".png");
+            const detailUrl = productDetailUrl(item);
 
             return (
-              <article key={item.id} className="group overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.045]">
-                <div className="relative h-72 overflow-hidden bg-white">
+              <article key={item.id} id={item.id} className={`group scroll-mt-20 overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.045] ${variantIds ? "md:grid md:grid-cols-2" : ""}`}>
+                <div className={`relative overflow-hidden bg-white ${variantIds ? "h-64 md:h-full md:min-h-[360px]" : "h-72"}`}>
                   <Image
                     src={item.image}
                     alt={item.title}
                     fill
-                    sizes="(max-width: 1280px) 100vw, 50vw"
-                    quality={100}
+                    sizes="(max-width: 767px) calc(100vw - 42px), (max-width: 1279px) calc((100vw - 62px) / 2), 410px"
+                    quality={85}
+                    priority={Boolean(variantIds)}
                     className={`transition duration-500 group-hover:scale-105 ${isProductPhoto ? "object-contain p-3" : "object-cover"}`}
                   />
                   <div className="absolute left-4 top-4 rounded-full border border-white/18 bg-black/50 px-3 py-1 text-xs font-semibold">
@@ -174,10 +195,10 @@ export function ShopCart({ items }: ShopCartProps) {
                 </div>
 
                 <div className="p-5">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="min-w-0 flex-1 basis-40">
                       <p className="text-xs font-semibold uppercase tracking-[0.22em] text-pulse">{item.category}</p>
-                      <h2 className="mt-2 text-2xl font-semibold tracking-tight">{item.title}</h2>
+                      <h2 className="mt-2 text-2xl font-semibold tracking-tight">{detailUrl && !variantIds ? <Link href={detailUrl} className="hover:text-pulse">{item.title}</Link> : item.title}</h2>
                     </div>
                     <p className="shrink-0 rounded-full bg-white px-3 py-1 text-sm font-semibold text-ink">
                       {item.priceLabel}
@@ -222,11 +243,13 @@ export function ShopCart({ items }: ShopCartProps) {
                     >
                       Setup guide
                     </Link>
+                    {detailUrl && !variantIds ? <Link href={detailUrl} className="focus-ring text-sm font-semibold text-pulse underline underline-offset-4">View product details</Link> : null}
                   </div>
                 </div>
               </article>
             );
           })}
+          </div>
         </div>
 
         {mobileCartOpen ? (

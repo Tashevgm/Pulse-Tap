@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { LegalPage } from "@/components/legal-page";
 
-export const metadata: Metadata = {
-  title: "Cookie Policy",
-  description: "How PulseTap uses cookies and similar technologies."
-};
+export const metadata: Metadata = pageMetadata(
+  "/cookies",
+  "Cookie Policy",
+  "How PulseTap uses cookies and similar technologies."
+);
 
 export default function CookiesPage() {
   return (

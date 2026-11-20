@@ -1,9 +1,16 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
+import { productDetailUrl } from "@/lib/product-urls";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, ChartNoAxesCombined, Link2, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
 import { categories, products, steps } from "@/lib/products";
 import { ButtonLink, SectionHeading } from "@/components/ui";
-import { MotionDiv, MotionSection } from "@/components/motion";
+export const metadata: Metadata = pageMetadata(
+  "/",
+  "NFC Review Cards, Stands & Social Cards",
+  "Explore NFC Google review cards, review stands and social follow cards. Customers tap or scan to open your link. Shop PulseTap for UK delivery."
+);
 
 const testimonials = [
   {
@@ -30,15 +37,15 @@ const faqs = [
   },
   {
     q: "Can I change where my card goes later?",
-    a: "Yes. V1 supports editable redirects, with space to grow into profiles, analytics and B2B account tools."
+    a: "Yes. Manage the destination link behind your activated card or stand from your PulseTap account."
   },
   {
     q: "What happens if NFC is turned off?",
     a: "Every PulseTap product can include a QR backup, so the destination still opens from the camera."
   },
   {
-    q: "Can it work for restaurants?",
-    a: "Yes. Table stands and counter products can launch menus, WiFi, reviews, socials or custom links."
+    q: "Should I choose a review card or a stand?",
+    a: "Choose cards for hand-held use or your team. Choose a stand for a regular review point at reception, on a counter or on a table."
   }
 ];
 
@@ -47,27 +54,22 @@ export default function Home() {
     <main className="overflow-hidden bg-ink">
       <section className="relative bg-premium-radial px-5 pb-16 pt-12 md:pb-24 md:pt-20">
         <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.02fr_0.98fr]">
-          <MotionDiv
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
+          <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/7 px-3 py-2 text-xs font-medium text-white/72">
               <Sparkles className="h-4 w-4 text-pulse" />
               Smart NFC + QR Products
             </div>
-            <h1 className="mt-6 max-w-4xl text-5xl font-semibold tracking-tight text-white md:text-7xl">
-              Tap. Activate. Done.
+            <h1 className="mt-6 max-w-4xl text-4xl font-semibold tracking-tight text-white md:text-6xl">
+              NFC review cards, stands and social follow cards.
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-white/68 md:text-xl">
-              Premium NFC and QR products for reviews, socials, WiFi, business profiles and restaurants. The modern way to connect businesses and customers.
+              Help customers open your Google review page or social profile with a tap or scan. Choose cards for your team or a stand for your counter.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="/activate">Activate Your Card</ButtonLink>
-              <ButtonLink href="/products" variant="secondary">
-                Explore Products
-              </ButtonLink>
+              <ButtonLink href="/products/google-review-card">Shop Google review cards</ButtonLink>
+              <ButtonLink href="/products/google-review-stand" variant="secondary">Shop review stands</ButtonLink>
             </div>
+            <p className="mt-5 text-sm text-white/60">Already have a PulseTap product? <Link href="/activate" className="text-pulse underline underline-offset-4">Activate your card</Link>.</p>
             <div className="mt-8 grid max-w-xl grid-cols-3 gap-3 text-sm text-white/58">
               {["No app required", "QR backup", "Editable links"].map((item) => (
                 <div key={item} className="rounded-2xl border border-white/10 bg-white/5 p-3">
@@ -76,59 +78,48 @@ export default function Home() {
                 </div>
               ))}
             </div>
-          </MotionDiv>
+          </div>
 
-          <MotionDiv
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.7, delay: 0.1 }}
-            className="relative min-h-[480px]"
-          >
+          <div className="relative min-h-[480px]">
             <div className="absolute inset-x-4 top-8 h-[420px] rounded-[2rem] bg-pulse/10 blur-3xl" />
             <div className="glass relative mx-auto max-w-[520px] rounded-[2rem] p-4">
               <div className="relative h-[430px] overflow-hidden rounded-[1.5rem]">
                 <Image
                   src="/images/google-white-card.png"
-                  alt="Premium smart card and phone product setup"
+                  alt="White PulseTap NFC Google review card"
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 520px"
-                  quality={100}
+                  quality={85}
                   className="object-contain p-4"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-transparent" />
                 <div className="absolute bottom-4 left-4 right-4 rounded-3xl border border-white/12 bg-black/45 p-4 backdrop-blur-xl">
-                  <p className="text-sm font-semibold">PT0001 activated</p>
-                  <p className="mt-1 text-sm text-white/58">Google Review Card redirects to your live destination.</p>
+                  <p className="text-sm font-semibold">Google reviews with a tap or scan</p>
+                  <p className="mt-1 text-sm text-white/58">Open your review link and keep the destination editable from your account.</p>
                 </div>
               </div>
             </div>
-          </MotionDiv>
+          </div>
         </div>
       </section>
 
-      <MotionSection
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.5 }}
-        className="px-5 py-20"
-      >
+      <section className="px-5 py-20">
         <SectionHeading
           eyebrow="Featured Products"
-          title="Physical products with software inside."
-          copy="Cards, stands and NFC touchpoints that turn real-world moments into useful digital actions."
+          title="Find the right product for your business."
+          copy="Compare review cards, counter stands and social cards for your customer touchpoints."
         />
         <div className="mx-auto mt-12 grid max-w-7xl gap-5 md:grid-cols-3">
-          {products.slice(0, 3).map((product) => (
-            <Link key={product.id} href="/products" className="group overflow-hidden rounded-3xl border border-white/10 bg-white/[0.045]">
+          {products.filter((product) => ["google-review-card", "google-review-stand", "instagram-card"].includes(product.id)).map((product) => (
+            <Link key={product.id} href={productDetailUrl(product) ?? `/shop#${product.id}`} className="group overflow-hidden rounded-3xl border border-white/10 bg-white/[0.045]">
               <div className="relative h-64 overflow-hidden bg-white">
                 <Image
                   src={product.image}
                   alt={product.title}
                   fill
                   sizes="(max-width: 768px) 100vw, 33vw"
-                  quality={100}
+                  quality={85}
                   className={`transition duration-500 group-hover:scale-105 ${
                     product.image.endsWith(".png") ? "object-contain p-3" : "object-cover"
                   }`}
@@ -143,13 +134,13 @@ export default function Home() {
             </Link>
           ))}
         </div>
-      </MotionSection>
+      </section>
 
       <section className="bg-white/[0.035] px-5 py-20">
         <SectionHeading
           eyebrow="How It Works"
-          title="Built for normal people, not setup calls."
-          copy="PulseTap keeps activation simple while leaving room for analytics, subscriptions and business accounts later."
+          title="From your counter to a customer's phone."
+          copy="Activate your product, add your destination and invite customers to tap or scan."
         />
         <div className="mx-auto mt-12 grid max-w-6xl gap-4 md:grid-cols-3">
           {steps.map((step, index) => (
@@ -170,10 +161,10 @@ export default function Home() {
           <div className="relative overflow-hidden rounded-[2rem] border border-white/10">
             <Image
               src="/images/google-review-stand.jpg"
-              alt="Phone opening a web profile without an app"
+              alt="PulseTap Google review stand for a counter or table"
               width={1400}
               height={950}
-              quality={100}
+              quality={85}
               className="h-[420px] w-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
@@ -184,14 +175,14 @@ export default function Home() {
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.32em] text-pulse">Product Categories</p>
-            <h2 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">One ecosystem for everyday customer actions.</h2>
+            <h2 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">Choose your customer touchpoint.</h2>
             <div className="mt-8 grid gap-3 sm:grid-cols-2">
-              {categories.map((category) => (
-                <div key={category.name} className="rounded-3xl border border-white/10 bg-white/[0.045] p-5">
+              {categories.filter((category) => ["Google Review", "Instagram", "Facebook"].includes(category.name)).map((category) => (
+                <Link key={category.name} href={category.name === "Google Review" ? "/products/google-review-card" : category.name === "Instagram" ? "/shop#instagram-card" : "/shop#facebook-card"} className="focus-ring rounded-3xl border border-white/10 bg-white/[0.045] p-5 hover:border-pulse/40">
                   <category.icon className="h-5 w-5 text-volt" />
                   <h3 className="mt-4 font-semibold">{category.name}</h3>
                   <p className="mt-2 text-sm leading-6 text-white/58">{category.copy}</p>
-                </div>
+                </Link>
               ))}
             </div>
           </div>
@@ -201,17 +192,17 @@ export default function Home() {
       <section className="bg-white/[0.035] px-5 py-20">
         <div className="mx-auto grid max-w-7xl gap-6 lg:grid-cols-[0.9fr_1.1fr]">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.32em] text-pulse">Profile Ecosystem</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.32em] text-pulse">Manage your products</p>
             <h2 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">Cards, redirects and profiles that stay editable.</h2>
             <p className="mt-5 text-base leading-7 text-white/64">
-              V1 focuses on activation and redirects. The same structure can grow into multiple cards per user, profile pages, QR generation, tap analytics, subscriptions and B2B accounts.
+              Manage your activated cards and stands from your PulseTap account. Keep destination links up to date and see how your products are being used.
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             {[
               { icon: Link2, title: "Editable Links", copy: "Update the destination behind any card." },
               { icon: Smartphone, title: "Mobile First", copy: "Activation is designed for phone screens." },
-              { icon: ChartNoAxesCombined, title: "Analytics Ready", copy: "Data model leaves room for tap insights." }
+              { icon: ChartNoAxesCombined, title: "Product Activity", copy: "See activity for your activated products." }
             ].map((item) => (
               <div key={item.title} className="glass rounded-3xl p-5">
                 <item.icon className="h-5 w-5 text-pulse" />
@@ -239,7 +230,7 @@ export default function Home() {
       </section>
 
       <section className="bg-white/[0.035] px-5 py-20">
-        <SectionHeading eyebrow="FAQ" title="Fast answers before activation." copy="PulseTap is designed to be obvious at the point of use." />
+        <SectionHeading eyebrow="FAQ" title="Questions before you order." copy="Choose a product that suits how your customers interact with your business." />
         <div className="mx-auto mt-10 max-w-4xl divide-y divide-white/10 rounded-3xl border border-white/10 bg-white/[0.045]">
           {faqs.map((faq) => (
             <div key={faq.q} className="p-6">
@@ -253,10 +244,10 @@ export default function Home() {
       <section className="px-5 py-20">
         <div className="mx-auto max-w-6xl overflow-hidden rounded-[2rem] border border-white/10 bg-premium-radial p-8 text-center md:p-14">
           <p className="text-sm uppercase tracking-[0.32em] text-pulse">Ready</p>
-          <h2 className="mx-auto mt-4 max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl">Activate your PulseTap product in under a minute.</h2>
+          <h2 className="mx-auto mt-4 max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl">Make it easy for customers to find your review page.</h2>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <ButtonLink href="/activate">Activate Your Card</ButtonLink>
-            <ButtonLink href="/products" variant="secondary">Explore Products</ButtonLink>
+            <ButtonLink href="/products/google-review-card">Shop Google review cards</ButtonLink>
+            <ButtonLink href="/products/google-review-stand" variant="secondary">Shop review stands</ButtonLink>
           </div>
         </div>
       </section>

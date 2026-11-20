@@ -4,6 +4,9 @@ import { CookieSettingsButton } from "@/components/cookie-consent";
 
 const links = [
   { href: "/shop", label: "Shop" },
+  { href: "/products/google-review-card", label: "Google review cards" },
+  { href: "/products/google-review-stand", label: "Review stands" },
+  { href: "/tools", label: "Tools" },
   { href: "/activate", label: "Activate" },
   { href: "/dashboard", label: "Profile" },
   { href: "/support", label: "Support" },

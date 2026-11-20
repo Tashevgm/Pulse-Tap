@@ -1,3 +1,3 @@
 export function GET(request: Request) {
-  return Response.redirect(new URL("/images/pulsetap-logo.png", request.url), 308);
+  return Response.redirect(new URL("/icon.svg", request.url), 308);
 }

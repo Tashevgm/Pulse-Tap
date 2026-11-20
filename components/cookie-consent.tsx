@@ -95,12 +95,11 @@ export function CookieConsent() {
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[80] px-4 pb-4 sm:px-6">
-      <div className="mx-auto max-w-4xl rounded-[1.75rem] border border-white/14 bg-ink/95 p-5 shadow-2xl shadow-black/50 backdrop-blur-xl">
+    <div className="fixed inset-x-0 bottom-0 z-[80] px-3 pb-3 sm:px-6">
+      <div role="region" aria-label="Cookie preferences" className="mx-auto max-h-[80dvh] max-w-4xl overflow-y-auto rounded-3xl border border-white/14 bg-ink/95 p-4 shadow-2xl shadow-black/50 backdrop-blur-xl">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-pulse">Privacy choices</p>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight text-white">Cookies on PulseTap</h2>
+            <h2 className="text-base font-semibold tracking-tight text-white">Cookies on PulseTap</h2>
           </div>
           <button
             type="button"
@@ -112,9 +111,8 @@ export function CookieConsent() {
           </button>
         </div>
 
-        <p className="mt-4 max-w-3xl text-sm leading-6 text-white/66">
-          We use essential cookies and browser storage to run login, activation, checkout and security. Optional
-          analytics or marketing cookies are only used if you choose to allow them.
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-white/66">
+          Essential storage keeps shopping and accounts working. Optional analytics and marketing need your permission.
         </p>
 
         {detailsOpen ? (
@@ -163,24 +161,19 @@ export function CookieConsent() {
           </div>
         ) : null}
 
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-3 flex items-center justify-between gap-3">
           <Link href="/cookies" className="text-sm font-semibold text-white/62 transition hover:text-white">
             Read cookie policy
           </Link>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <button type="button" onClick={() => setDetailsOpen((current) => !current)} className="focus-ring rounded-full px-2 py-2 text-sm font-semibold text-white/80 underline underline-offset-4">{detailsOpen ? "Hide choices" : "Manage choices"}</button>
+        </div>
+          <div className="mt-2 grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={rejectOptional}
               className="focus-ring rounded-full border border-white/14 px-4 py-2 text-sm font-semibold text-white/80 transition hover:text-white"
             >
               Reject optional
-            </button>
-            <button
-              type="button"
-              onClick={() => setDetailsOpen((current) => !current)}
-              className="focus-ring rounded-full border border-white/14 px-4 py-2 text-sm font-semibold text-white/80 transition hover:text-white"
-            >
-              {detailsOpen ? "Hide choices" : "Manage choices"}
             </button>
             {detailsOpen ? (
               <button
@@ -200,7 +193,6 @@ export function CookieConsent() {
               </button>
             )}
           </div>
-        </div>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { deliveryAmount, freeShippingThreshold } from "@/lib/commerce";
 import { NextResponse } from "next/server";
 import { products } from "@/lib/products";
 import { findShopProduct } from "@/lib/shop-products";
@@ -8,8 +9,6 @@ import { cookies } from "next/headers";
 
 export const runtime = "nodejs";
 
-const deliveryAmount = 480;
-const freeShippingThreshold = 2000;
 
 type CheckoutSessionResult = {
   id: string;
