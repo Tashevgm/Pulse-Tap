@@ -5,11 +5,10 @@ import { createStripeClient, getStripeSecretKey } from "@/lib/stripe";
 import { createPendingCheckoutOrder, attachStripeSessionToOrder } from "@/lib/supabase/order-store";
 import { getCurrentProfile } from "@/lib/user-repository";
 import { cookies } from "next/headers";
+import { priceCart } from "@/lib/cart-pricing";
+import { deliveryAmount } from "@/lib/commerce";
 
 export const runtime = "nodejs";
-
-const deliveryAmount = 480;
-const freeShippingThreshold = 2000;
 
 type CheckoutSessionResult = {
   id: string;
@@ -116,9 +115,10 @@ export async function POST(request: Request) {
         : body.productId
           ? [{ productId: body.productId, quantity: 1 }]
           : [];
-    const lines = requestedItems
+    const pricing = priceCart(requestedItems);
+    const lines = pricing.lines
       .map((item) => {
-        const quantity = Math.max(0, Math.min(Number(item.quantity ?? 1), 20));
+        const quantity = item.quantity;
         const shopProduct = findShopProduct(item.productId ?? "");
         const product = products.find((productItem) => productItem.id === shopProduct?.productId);
 
@@ -144,8 +144,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const subtotal = lines.reduce((sum, line) => sum + line.shopProduct.unitAmount * line.quantity, 0);
-    const shippingAmount = subtotal >= freeShippingThreshold ? 0 : deliveryAmount;
+    const { subtotal, shippingAmount } = pricing;
     const productName =
       lines.length === 1
         ? lines[0].title

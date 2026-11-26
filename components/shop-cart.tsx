@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowRight, Loader2, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { productDetailUrl } from "@/lib/product-urls";
 import { groupShopItems } from "@/lib/catalog";
+import { cardPackSize, priceCart, type CartLine } from "@/lib/cart-pricing";
 import { deliveryAmount, formatPrice, freeShippingThreshold } from "@/lib/commerce";
 
 type ShopItem = {
@@ -20,11 +21,6 @@ type ShopItem = {
   description: string;
   image: string;
   hasQr: boolean;
-};
-
-type CartLine = {
-  productId: string;
-  quantity: number;
 };
 
 type ShopCartProps = {
@@ -43,7 +39,7 @@ function readCart() {
 
   try {
     const stored = window.localStorage.getItem(storageKey);
-    return stored ? (JSON.parse(stored) as CartLine[]) : [];
+    return stored ? priceCart(JSON.parse(stored)).sourceLines : [];
   } catch {
     return [];
   }
@@ -84,17 +80,9 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel, chi
       options: group.items
     }));
 
-  const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const cartItems = cart
-    .map((line) => {
-      const item = itemById.get(line.productId);
-      return item ? { ...line, item } : null;
-    })
-    .filter(Boolean) as Array<CartLine & { item: ShopItem }>;
-  const itemCount = cartItems.reduce((sum, line) => sum + line.quantity, 0);
-  const subtotal = cartItems.reduce((sum, line) => sum + line.item.unitAmount * line.quantity, 0);
-  const shippingAmount = subtotal >= freeShippingThreshold ? 0 : deliveryAmount;
-  const total = subtotal > 0 ? subtotal + shippingAmount : 0;
+  const pricing = useMemo(() => priceCart(cart), [cart]);
+  const cartItems = pricing.groups;
+  const { itemCount, subtotal, shippingAmount, total } = pricing;
 
   function updateQuantity(productId: string, quantity: number) {
     setCart((current) => {
@@ -132,10 +120,7 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel, chi
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          items: cartItems.map((line) => ({
-            productId: line.productId,
-            quantity: line.quantity
-          })),
+          items: pricing.sourceLines,
           customerEmail: email,
           promoCode
         })
@@ -307,20 +292,22 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel, chi
             </p>
           ) : (
             <div className="mt-5 space-y-3">
-              {cartItems.map((line) => (
-                <div key={line.productId} className="rounded-3xl border border-white/10 bg-black/18 p-4">
+              {cartItems.map((group) => (
+                <div key={group.id} className="rounded-3xl border border-white/10 bg-black/18 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="font-semibold">{line.item.title}</p>
+                      <p className="font-semibold">{group.title}</p>
                       <p className="mt-1 text-sm text-white/46">
-                        {line.quantity} x {formatPrice(line.item.unitAmount)}
+                        {group.cardCount ? `${group.cardCount} ${group.cardCount === 1 ? "card" : "cards"}` : `${group.quantity} ${group.quantity === 1 ? "item" : "items"}`} · {formatPrice(group.subtotal)}
                       </p>
+                      {group.savings > 0 ? <p className="mt-1 text-xs font-semibold text-pulse">Bundle pricing applied</p> : null}
+                      {group.cardCount && group.lines.some((line) => cardPackSize(line.productId) > 1) ? <p className="mt-1 text-xs text-white/46">{group.lines.map((line) => `${line.quantity} × ${cardPackSize(line.productId) === 1 ? "single card" : `${cardPackSize(line.productId)}-card pack`}`).join(" + ")}</p> : null}
                     </div>
                     <button
                       type="button"
-                      onClick={() => updateQuantity(line.productId, 0)}
+                      onClick={() => setCart((current) => current.filter((line) => !group.sourceProductIds.includes(line.productId)))}
                       className="focus-ring rounded-full p-2 text-white/48 transition hover:bg-white/10 hover:text-white"
-                      aria-label={`Remove ${line.item.title}`}
+                      aria-label={`Remove ${group.title}`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -347,6 +334,10 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel, chi
               <span>Items</span>
               <span>{itemCount}</span>
             </div>
+            {pricing.savings > 0 ? <>
+              <div className="flex justify-between text-white/46"><span>Before bundles</span><s>{formatPrice(pricing.originalSubtotal)}</s></div>
+              <div className="flex justify-between font-semibold text-pulse"><span>Bundle saving</span><span>-{formatPrice(pricing.savings)}</span></div>
+            </> : null}
             <div className="flex justify-between text-white/60">
               <span>Subtotal</span>
               <span>{formatPrice(subtotal)}</span>

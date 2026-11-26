@@ -72,6 +72,40 @@ if (!["localhost", "127.0.0.1"].includes(new URL(origin).hostname)) throw Error(
     assert.equal(new URL(page.url()).searchParams.get("variant"), "google-review-card-black-5-pack");
     console.log("PASS colours stay separate and pack selection updates the product, price and URL");
 
+    await page.goto(`${origin}/products/google-review-card`);
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+    const addSingle = page.getByRole("button", { name: "Add one Google Review Card", exact: true });
+    await addSingle.click();
+    await addSingle.click();
+    await page.getByRole("button", { name: /Open cart with 3 items/ }).click();
+    const autoCart = page.getByRole("dialog", { name: "Your shopping cart" });
+    assert.ok((await autoCart.innerText()).includes("Bundle pricing applied"));
+    for (const amount of ["£17.99", "£5.98", "£4.80", "£22.79"]) assert.ok((await autoCart.innerText()).includes(amount), amount);
+    await autoCart.getByRole("button", { name: "Close cart", exact: true }).click();
+    await addSingle.click();
+    await addSingle.click();
+    await page.reload();
+    await page.getByRole("button", { name: /Open cart with 5 items/ }).click();
+    for (const amount of ["£24.99", "£14.96"]) assert.ok((await autoCart.innerText()).includes(amount), amount);
+    assert.ok((await autoCart.innerText()).includes("Free Shipping"));
+    if (process.env.SEO_SCREENSHOT_DIR) {
+      fs.mkdirSync(process.env.SEO_SCREENSHOT_DIR, { recursive: true });
+      await autoCart.screenshot({ path: path.join(process.env.SEO_SCREENSHOT_DIR, "automatic-five-card-bundle.png") });
+    }
+    await autoCart.getByRole("button", { name: "Close cart", exact: true }).click();
+    const removeSingle = page.getByRole("button", { name: "Remove one Google Review Card", exact: true });
+    await removeSingle.click();
+    await removeSingle.click();
+    await removeSingle.click();
+    await page.getByRole("button", { name: /Open cart with 2 items/ }).click();
+    assert.doesNotMatch(await autoCart.innerText(), /Bundle pricing applied|Bundle saving/);
+    assert.ok((await autoCart.innerText()).includes("£15.98"));
+    await autoCart.getByRole("button", { name: "Remove Google Review Card - White", exact: true }).click();
+    await autoCart.getByText("Add products to your cart, then checkout once with one delivery fee.", { exact: true }).waitFor();
+    await autoCart.getByRole("button", { name: "Close cart", exact: true }).click();
+    console.log("PASS automatic 3/5-card prices, savings, shipping, persistence, quantity reductions and removal");
+
     // Product navigation must not consume cart controls or lose a mixed cart.
     for (const [id, variant] of [["google-review-card-black", "google-review-card-black-3-pack"], ["instagram-card", "instagram-card-5-pack"], ["google-review-stand", "google-review-stand"]]) {
       await page.goto(`${origin}/shop`);
