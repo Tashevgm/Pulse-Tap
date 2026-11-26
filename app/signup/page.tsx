@@ -42,7 +42,7 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
             Register and manage every PulseTap product.
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-white/66">
-            Your account gives you access to activated cards, QR backups, editable redirects and profile tools.
+            Manage your cards, stands and saved links in one place.
           </p>
           <div className="mt-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
             {[

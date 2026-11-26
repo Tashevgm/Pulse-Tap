@@ -29,6 +29,24 @@ if (!["127.0.0.1", "localhost"].includes(new URL(origin).hostname)) throw Error(
     }
     console.log("PASS public routes: canonical, social URL, H1, mobile width");
 
+    await page.goto(`${origin}/products/google-review-card`);
+    assert.ok((await page.locator("main").innerText()).includes("NFC only"));
+    assert.doesNotMatch(await page.locator("main").textContent(), /\bQR\b|\bscan\b/i);
+    assert.equal(await page.locator("main details[open]").count(), 0);
+    const phoneHelp = page.locator("main details").filter({ hasText: "Phones & accounts" }).locator("summary");
+    await phoneHelp.focus();
+    await phoneHelp.press("Enter");
+    assert.ok((await page.locator("main").innerText()).includes("NFC-enabled phone is required"));
+    await page.goto(`${origin}/products/google-review-stand`);
+    assert.ok((await page.locator("main").innerText()).includes("QR scan"));
+    await page.goto(`${origin}/shop`);
+    for (const id of ["google-review-card", "google-review-card-black", "instagram-card", "facebook-card", "starter-bundle"]) {
+      assert.ok((await page.locator(`article[id="${id}"]`).innerText()).includes("NFC only"));
+      assert.doesNotMatch(await page.locator(`article[id="${id}"]`).innerText(), /\bQR\b|\bscan\b/i);
+    }
+    assert.ok((await page.locator('article[id="google-review-stand"]').innerText()).includes("NFC + QR"));
+    console.log("PASS NFC-only cards, QR-equipped stands and expandable details");
+
     for (const route of ["/login", "/signup", "/forgot-password", "/reset-password", "/dashboard", "/dashboard/b2b", "/activate", "/checkout/success", "/checkout/cancel", "/tools/qr?mode=dynamic&code=private-test-id"]) {
       await page.goto(`${origin}${route}`);
       assert.match(await page.locator('meta[name="robots"]').getAttribute("content"), /noindex/, route);

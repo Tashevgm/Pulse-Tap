@@ -120,7 +120,7 @@ export async function sendCardRegisteredEmail({
           <p style="margin:0 0 8px;color:#087f83;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:700;line-height:21px;">What you can do in your account</p>
           <ul style="margin:0;padding-left:19px;color:#52616d;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:23px;">
             <li>Change the destination your card opens.</li>
-            <li>View the QR backup for your card.</li>
+            <li>View your connected products.</li>
             <li>Check tap activity and manage your PulseTap products.</li>
           </ul>
         </div>
@@ -205,7 +205,7 @@ export async function sendEmailVerificationReminderEmail({
     html: shell({
       preheader: "Verify your email to finish setting up your PulseTap profile.",
       content: `${titleBlock("ONE QUICK STEP", "Verify your email address", "Your PulseTap account is ready, but your email address still needs to be confirmed.")}
-        <p style="margin:17px 0 0;color:#52616d;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:24px;">We have requested a fresh verification email. Open it and follow the link to confirm your address. Once verified, you can manage your cards, QR backups, and saved destinations.</p>
+        <p style="margin:17px 0 0;color:#52616d;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:24px;">We have requested a fresh verification email. Open it and follow the link to confirm your address. Once verified, you can manage your products and saved links.</p>
         ${button("Open PulseTap", verifyUrl)}
         <p style="margin:16px 0 0;color:#71808b;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:21px;">If you have already verified your email, no further action is needed.</p>`
     })

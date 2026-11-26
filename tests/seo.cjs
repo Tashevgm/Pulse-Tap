@@ -66,6 +66,19 @@ test("review card family excludes the mixed starter bundle", () => {
   assert.equal(catalog.length, 16);
 });
 
+test("cards are NFC-only and QR capability belongs to stands", () => {
+  for (const item of catalog) {
+    assert.equal(item.hasQr, item.id.includes("stand"), item.id);
+    if (!item.hasQr) assert.doesNotMatch(item.description, /\bQR\b|\bscan\b/i, item.id);
+  }
+  const { productStructuredData } = load("lib/product-structured-data.ts");
+  const group = productStructuredData("google-review-card")["@graph"][0];
+  assert.doesNotMatch(group.name + " " + group.description, /\bQR\b|\bscan\b/i);
+  for (const variant of group.hasVariant) assert.doesNotMatch(variant.description, /\bQR\b|\bscan\b/i);
+  const stand = productStructuredData("google-review-stand")["@graph"][0];
+  assert.match(stand.description, /scan/i);
+});
+
 test("product offers use live catalog prices and selectable variant URLs", () => {
   const { productStructuredData } = load("lib/product-structured-data.ts");
   const item = catalog.find((item) => item.id === "google-review-card-black-3-pack");

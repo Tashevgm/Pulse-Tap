@@ -66,11 +66,10 @@ export async function Header() {
       </header>
       <div className="relative z-10 border-b border-pulse/25 bg-ink px-4 py-2.5 text-center text-sm text-white sm:bg-pulse/10">
         <p>
-          <span className="font-semibold text-pulse">10% off your first order</span>
+          <span className="font-semibold text-pulse">10% off with </span>
+          <span className="rounded-md border border-white/20 bg-black/20 px-2 py-0.5 font-mono font-semibold tracking-wide">WELCOME10</span>
           <span className="mx-2 text-white/50">·</span>
-          Use code <span className="rounded-md border border-white/20 bg-black/20 px-2 py-0.5 font-mono font-semibold tracking-wide">WELCOME10</span>
-          <span className="mx-2 text-white/50">·</span>
-          <span className="font-semibold">Free shipping on orders over £20</span>
+          <span className="font-semibold">Free delivery £20+</span>
         </p>
       </div>
     </>

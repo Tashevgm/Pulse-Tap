@@ -131,7 +131,7 @@ export function ActivateForm({
         <p className="mt-1 text-sm text-white/56">
           {detectedCard
             ? `${detectedCard.label} (${detectedCard.id}) is ready for activation.`
-            : "Tap or scan your card to open its activation link and detect it automatically. If prompted, enter the activation code provided with your card."}
+            : "Tap your card or enter the activation code supplied with it."}
         </p>
         {detectedCard?.activationCode ? (
           <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-pulse/30 bg-pulse/10 p-3 sm:flex-row sm:items-center sm:justify-between">

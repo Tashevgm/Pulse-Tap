@@ -370,7 +370,7 @@ export function QrGenerator({
           </div>
           <div className="mt-6 rounded-2xl border border-pulse/25 bg-pulse/5 p-4 text-sm leading-6">
             <p className="font-semibold">Collecting Google reviews?</p>
-            <p className="mt-2 text-white/65">Put your review link on a <Link href="/products/google-review-card" data-tool-product="google-review-card" data-tool-source="qr" className="font-semibold text-pulse underline underline-offset-4">Google review card</Link> or a <Link href="/products/google-review-stand" data-tool-product="google-review-stand" data-tool-source="qr" className="font-semibold text-pulse underline underline-offset-4">counter stand</Link>. Customers can tap with NFC or scan the QR code.</p>
+            <p className="mt-2 text-white/65"><Link href="/products/google-review-card" data-tool-product="google-review-card" data-tool-source="qr" className="font-semibold text-pulse underline underline-offset-4">NFC review cards</Link> for tapping. <Link href="/products/google-review-stand" data-tool-product="google-review-stand" data-tool-source="qr" className="font-semibold text-pulse underline underline-offset-4">NFC + QR stands</Link> for tapping or scanning.</p>
           </div>
         </section>
       </div>

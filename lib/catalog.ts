@@ -5,6 +5,7 @@ export const catalog = shopProducts.flatMap((item) => {
   const product = products.find((candidate) => candidate.id === item.productId);
   return product ? [{
     ...item,
+    hasQr: product.hasQr,
     title: item.title ?? product.title,
     category: item.category ?? product.category,
     description: item.description ?? product.description,

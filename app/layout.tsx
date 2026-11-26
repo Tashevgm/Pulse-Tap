@@ -22,22 +22,22 @@ export const metadata: Metadata = {
     shortcut: [{ url: "/icon.svg", type: "image/svg+xml" }]
   },
   title: {
-    default: "PulseTap | Smart NFC + QR Products",
+    default: "PulseTap | NFC Cards & Review Stands",
     template: "%s | PulseTap"
   },
   description:
-    "Premium NFC and QR smart products for reviews, social links, WiFi, restaurants and business profiles. Tap. Activate. Done. No app required.",
+    "NFC cards for reviews and social profiles. NFC and QR stands for your counter. Simple setup and editable links.",
   keywords: [
     "PulseTap",
     "NFC cards",
-    "QR products",
+    "Google review stands",
     "Google review cards",
     "NFC business cards",
     "restaurant NFC"
   ],
   openGraph: {
-    title: "PulseTap | Smart NFC + QR Products",
-    description: "Tap. Activate. Done. Premium NFC + QR products with no app required.",
+    title: "PulseTap | NFC Cards & Review Stands",
+    description: "NFC review and social cards. NFC and QR stands for your counter.",
     url: "https://www.pulse-tap.com",
     siteName: "PulseTap",
     type: "website"

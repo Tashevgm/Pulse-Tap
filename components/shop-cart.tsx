@@ -19,6 +19,7 @@ type ShopItem = {
   category: string;
   description: string;
   image: string;
+  hasQr: boolean;
 };
 
 type CartLine = {
@@ -190,22 +191,20 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel }: S
                     className={`transition duration-500 group-hover:scale-105 ${isProductPhoto ? "object-contain p-3" : "object-cover"}`}
                   />
                   <div className="absolute left-4 top-4 rounded-full border border-white/18 bg-black/50 px-3 py-1 text-xs font-semibold">
-                    {item.badge}
+                    {item.hasQr ? "NFC + QR" : "NFC only"}
                   </div>
                 </div>
 
                 <div className="p-5">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0 flex-1 basis-40">
-                      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-pulse">{item.category}</p>
                       <h2 className="mt-2 text-2xl font-semibold tracking-tight">{detailUrl && !variantIds ? <Link href={detailUrl} className="hover:text-pulse">{item.title}</Link> : item.title}</h2>
                     </div>
                     <p className="shrink-0 rounded-full bg-white px-3 py-1 text-sm font-semibold text-ink">
-                      {item.priceLabel}
+                      {formatPrice(item.unitAmount)}
                     </p>
                   </div>
                   <p className="mt-3 text-sm leading-6 text-white/60">{item.description}</p>
-                  <p className="mt-4 text-sm font-semibold text-white/78">{item.finish}</p>
                   <div className="mt-5 flex flex-wrap items-center gap-3">
                     {quantity > 0 ? (
                       <div className="inline-flex items-center rounded-full border border-white/14 bg-white/8 p-1">
@@ -237,13 +236,7 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel }: S
                         <Plus className="ml-2 h-4 w-4" />
                       </button>
                     )}
-                    <Link
-                      href="/support"
-                      className="focus-ring inline-flex items-center rounded-full border border-white/14 px-4 py-2 text-sm font-semibold text-white/78 transition hover:text-white"
-                    >
-                      Setup guide
-                    </Link>
-                    {detailUrl && !variantIds ? <Link href={detailUrl} className="focus-ring text-sm font-semibold text-pulse underline underline-offset-4">View product details</Link> : null}
+                    {!variantIds ? <Link href={detailUrl ?? "/support"} className="focus-ring text-sm font-semibold text-pulse underline underline-offset-4">{detailUrl ? "Details" : "Setup guide"}</Link> : null}
                   </div>
                 </div>
               </article>
@@ -377,7 +370,7 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel }: S
         </aside>
       </div>
 
-      {!mobileCartOpen ? (
+      {!mobileCartOpen && itemCount > 0 ? (
         <button
           type="button"
           onClick={() => setMobileCartOpen(true)}

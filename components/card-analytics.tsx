@@ -361,7 +361,7 @@ export function CardAnalytics({ cards, tapEvents }: CardAnalyticsProps) {
               <QRCodeSVG value={publicTapLink(selectedCard)} className="h-auto w-full" size={104} />
               <div className="mt-2 flex items-center justify-center gap-1 text-[11px] font-semibold">
                 <QrCode className="h-3.5 w-3.5" />
-                QR backup
+                Link QR code
               </div>
             </div>
           </div>

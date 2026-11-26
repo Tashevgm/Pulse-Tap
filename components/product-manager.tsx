@@ -153,7 +153,7 @@ export function ProductManager({ cards }: ProductManagerProps) {
           </div>
           <h2 className="mt-6 text-3xl font-semibold tracking-tight">No products connected yet.</h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-white/60">
-            Tap or scan your PulseTap card while signed in. The website will detect the card and connect it to this profile automatically.
+            Tap your card while signed in to connect it to your account.
           </p>
           <Link
             href="/activate"
@@ -234,7 +234,7 @@ export function ProductManager({ cards }: ProductManagerProps) {
                   <QRCodeSVG value={publicTapLink(selectedProduct)} className="h-auto w-full" size={132} />
                   <div className="mt-2 flex items-center justify-center gap-1 text-[11px] font-semibold sm:text-xs">
                     <QrCode className="h-3.5 w-3.5" />
-                    QR backup
+                    Link QR code
                   </div>
                 </div>
               </div>
