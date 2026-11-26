@@ -20,9 +20,24 @@ function load(filename) {
   return exports;
 }
 
-const { catalog, productSlugs, productVariants, isProductSlug } = load("lib/catalog.ts");
+const { catalog, productSlugs, productVariants, isProductSlug, groupShopItems } = load("lib/catalog.ts");
 const { productDetailUrl } = load("lib/product-urls.ts");
 const { productStructuredData } = load("lib/product-structured-data.ts");
+
+test("shop shows one tile per finish with every purchasable pack retained", () => {
+  const groups = groupShopItems(catalog);
+  assert.equal(groups.length, 8);
+  const groupedIds = groups.flatMap((group) => group.items.map((item) => item.id));
+  assert.equal(new Set(groupedIds).size, catalog.length);
+  assert.deepEqual(groupedIds.sort(), catalog.map((item) => item.id).sort());
+  const byId = new Map(groups.map((group) => [group.id, group.items]));
+  assert.deepEqual(byId.get("google-review-card").map((item) => item.id), ["google-review-card", "google-review-card-white-3-pack", "google-review-card-white-5-pack"]);
+  assert.ok(byId.get("google-review-card-black").every((item) => item.id.includes("black")));
+  assert.equal(byId.get("google-review-card-black").length, 3);
+  assert.equal(byId.get("instagram-card").length, 3);
+  assert.equal(byId.get("facebook-card").length, 3);
+  assert.deepEqual(byId.get("starter-bundle").map((item) => item.id), ["starter-bundle"]);
+});
 
 test("every shop item has a valid product page and preserves its selected variant", () => {
   assert.equal(catalog.length, 16);

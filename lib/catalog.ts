@@ -15,6 +15,19 @@ export const catalog = shopProducts.flatMap((item) => {
 
 export type CatalogItem = (typeof catalog)[number];
 
+export function groupShopItems<T extends { id: string; productId: string }>(items: T[]) {
+  const groups = new Map<string, { id: string; items: T[] }>();
+  for (const item of items) {
+    const id = item.id === "starter-bundle" ? item.id
+      : item.productId === "google-review-card" && item.id.includes("black") ? "google-review-card-black"
+      : item.productId;
+    const group = groups.get(id);
+    if (group) group.items.push(item);
+    else groups.set(id, { id, items: [item] });
+  }
+  return [...groups.values()];
+}
+
 export const productSlugs = ["google-review-card", "google-review-stand", "instagram-card", "facebook-card", "instagram-follow-stand", "custom-stand", "starter-bundle"] as const;
 export type ProductSlug = (typeof productSlugs)[number];
 

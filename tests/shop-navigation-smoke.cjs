@@ -18,35 +18,43 @@ if (!["localhost", "127.0.0.1"].includes(new URL(origin).hostname)) throw Error(
     await page.getByRole("button", { name: "Reject optional", exact: true }).click();
     const products = await page.locator("#shop-grid article").evaluateAll((articles) => articles.map((article) => ({
       id: article.id,
-      title: article.querySelector("h2").textContent,
-      imageHref: article.querySelector('a[aria-label^="View "]').getAttribute("href"),
-      titleHref: article.querySelector("h2 a").getAttribute("href"),
-      detailsHref: [...article.querySelectorAll("a")].find((link) => link.textContent === "View product").getAttribute("href")
+      variants: article.querySelector("select") ? [...article.querySelector("select").options].map((option) => option.value) : [article.dataset.variantId]
     })));
-    assert.equal(products.length, 16);
-    for (const item of products) {
-      assert.equal(item.imageHref, item.titleHref, item.id);
-      assert.equal(item.imageHref, item.detailsHref, item.id);
-      await page.goto(`${origin}/shop`);
-      await page.locator(`article[id="${item.id}"]`).getByRole("link", { name: `View ${item.title}`, exact: true }).click();
-      await page.waitForURL(`${origin}${item.imageHref}`);
-      await page.waitForLoadState("networkidle");
-      assert.equal(await page.locator("h1").count(), 1);
-      const option = page.locator("#review-product-option");
-      if (await option.count()) assert.equal(await option.inputValue(), item.id);
-      const canonical = new URL(item.imageHref, "https://www.pulse-tap.com");
-      canonical.search = "";
-      await page.waitForFunction((expected) => {
-        const links = document.querySelectorAll('link[rel="canonical"]');
-        return links.length === 1 && links[0].href === expected;
-      }, canonical.href).catch(async (error) => {
-        throw Error(`${item.id}: ${await page.locator('link[rel="canonical"]').evaluateAll((links) => links.map((link) => link.href))}; expected ${canonical.href}. ${error.message}`);
-      });
-      assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), canonical.href);
-      if (!item.id.includes("stand")) assert.doesNotMatch(await page.locator("main").textContent(), /\bQR\b|\bscan\b/i);
-      if (item.id.startsWith("instagram")) assert.match(await page.locator("main").textContent(), /Instagram profile/);
+    assert.equal(products.length, 8);
+    assert.equal(products.flatMap((product) => product.variants).length, 16);
+    for (const product of products) {
+      for (const variantId of product.variants) {
+        await page.goto(`${origin}/shop`);
+        await page.waitForLoadState("networkidle");
+        const tile = page.locator(`article[id="${product.id}"]`);
+        if (await tile.locator("select").count()) await tile.getByLabel("Pack size").selectOption(variantId);
+        await page.waitForFunction(({ id, variant }) => document.getElementById(id)?.dataset.variantId === variant, { id: product.id, variant: variantId });
+        if (variantId.endsWith("-3-pack")) assert.ok((await tile.innerText()).includes("£17.99"));
+        if (variantId.endsWith("-5-pack")) assert.ok((await tile.innerText()).includes("£24.99"));
+        const imageLink = tile.locator('a[aria-label^="View "]');
+        const detailUrl = await imageLink.getAttribute("href");
+        assert.equal(await tile.locator("h2 a").getAttribute("href"), detailUrl);
+        assert.equal(await tile.getByRole("link", { name: "View product", exact: true }).getAttribute("href"), detailUrl);
+        await imageLink.click();
+        await page.waitForURL(`${origin}${detailUrl}`);
+        await page.waitForLoadState("networkidle");
+        assert.equal(await page.locator("h1").count(), 1);
+        const option = page.locator("#review-product-option");
+        if (await option.count()) assert.equal(await option.inputValue(), variantId);
+        const canonical = new URL(detailUrl, "https://www.pulse-tap.com");
+        canonical.search = "";
+        await page.waitForFunction((expected) => {
+          const links = document.querySelectorAll('link[rel="canonical"]');
+          return links.length === 1 && links[0].href === expected;
+        }, canonical.href).catch(async (error) => {
+          throw Error(`${variantId}: ${await page.locator('link[rel="canonical"]').evaluateAll((links) => links.map((link) => link.href))}; expected ${canonical.href}. ${error.message}`);
+        });
+        assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), canonical.href);
+        if (!variantId.includes("stand")) assert.doesNotMatch(await page.locator("main").textContent(), /\bQR\b|\bscan\b/i);
+        if (variantId.startsWith("instagram")) assert.match(await page.locator("main").textContent(), /Instagram profile/);
+      }
     }
-    console.log("PASS all 16 shop photos, titles and View product links; correct product and variant pages");
+    console.log("PASS 8 shop tiles with all 16 purchasable options and matching photo, title and product links");
 
     await page.goto(`${origin}/products/google-review-card?variant=google-review-card-black`);
     await page.waitForLoadState("networkidle");
@@ -59,9 +67,12 @@ if (!["localhost", "127.0.0.1"].includes(new URL(origin).hostname)) throw Error(
     console.log("PASS colour/pack selection updates the product, price and URL inside the buying panel");
 
     // Product navigation must not consume cart controls or lose a mixed cart.
-    for (const id of ["google-review-card-black-3-pack", "instagram-card-5-pack", "google-review-stand"]) {
+    for (const [id, variant] of [["google-review-card-black", "google-review-card-black-3-pack"], ["instagram-card", "instagram-card-5-pack"], ["google-review-stand", "google-review-stand"]]) {
       await page.goto(`${origin}/shop`);
-      await page.locator(`article[id="${id}"]`).getByRole("button", { name: "Add to cart", exact: true }).click();
+      await page.waitForLoadState("networkidle");
+      const tile = page.locator(`article[id="${id}"]`);
+      if (await tile.locator("select").count()) await tile.getByLabel("Pack size").selectOption(variant);
+      await tile.getByRole("button", { name: "Add to cart", exact: true }).click();
       assert.equal(new URL(page.url()).pathname, "/shop");
     }
     await page.reload();
@@ -106,6 +117,11 @@ if (!["localhost", "127.0.0.1"].includes(new URL(origin).hostname)) throw Error(
         for (const [name, route] of [["home", "/"], ["shop", "/shop"], ["instagram", "/products/instagram-card"]]) {
           await page.goto(`${origin}${route}`);
           await page.screenshot({ path: path.join(process.env.SEO_SCREENSHOT_DIR, `${name}-${width}.png`), fullPage: true });
+          if (name === "shop") {
+            const whiteCard = page.locator('article[id="google-review-card"]');
+            await whiteCard.getByLabel("Pack size").selectOption("google-review-card-white-5-pack");
+            await whiteCard.screenshot({ path: path.join(process.env.SEO_SCREENSHOT_DIR, `white-card-5-pack-${width}.png`) });
+          }
         }
         await page.goto(`${origin}/products/google-review-card?variant=google-review-card-black`);
         await page.locator("#buy-options > div").screenshot({ path: path.join(process.env.SEO_SCREENSHOT_DIR, `buy-panel-${width}.png`) });

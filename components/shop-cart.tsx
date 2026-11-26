@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowRight, Loader2, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { productDetailUrl } from "@/lib/product-urls";
+import { groupShopItems } from "@/lib/catalog";
 import { deliveryAmount, formatPrice, freeShippingThreshold } from "@/lib/commerce";
 
 type ShopItem = {
@@ -56,6 +57,7 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel, chi
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartReady, setCartReady] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState(initialVariantId ?? variantIds?.[0] ?? "");
+  const [shopSelections, setShopSelections] = useState<Record<string, string>>({});
   const [email, setEmail] = useState("");
   const [promoCode, setPromoCode] = useState("");
   const [needsEmail, setNeedsEmail] = useState(false);
@@ -74,7 +76,13 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel, chi
 
   const variants = variantIds ? items.filter((item) => variantIds.includes(item.id)) : [];
   const selectedItem = variants.find((item) => item.id === selectedVariant) ?? variants[0];
-  const visibleItems = selectedItem ? [selectedItem] : items;
+  const shopGroups = useMemo(() => groupShopItems(items), [items]);
+  const visibleGroups = selectedItem ? [{ id: selectedItem.id, item: selectedItem, options: variants }]
+    : shopGroups.map((group) => ({
+      id: group.id,
+      item: group.items.find((item) => item.id === shopSelections[group.id]) ?? group.items[0],
+      options: group.items
+    }));
 
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const cartItems = cart
@@ -158,8 +166,11 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel, chi
       <div className="mx-auto grid max-w-7xl gap-6 xl:grid-cols-[1fr_380px]">
         <div>
           <div className={`grid gap-5 ${variantIds ? "" : "md:grid-cols-2"}`}>
-          {visibleItems.map((item) => {
+          {visibleGroups.map(({ id, item, options }) => {
             const quantity = getQuantity(item.id);
+            const title = variantIds ? item.title : id === "google-review-card" ? `${options[0].title} - White` : options[0].title;
+            const description = variantIds ? item.description : options[0].description;
+            const optionId = variantIds ? "review-product-option" : `shop-option-${id}`;
             const isProductPhoto = item.image.endsWith(".png");
             const enlargeCard = Boolean(variantIds) && isProductPhoto && !item.id.includes("-pack") && item.id !== "starter-bundle";
             const detailUrl = productDetailUrl(item);
@@ -181,29 +192,34 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel, chi
             );
 
             return (
-              <article key={item.id} id={item.id} className={`group scroll-mt-20 overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.045] ${variantIds ? "md:grid md:grid-cols-2" : ""}`}>
-                {detailUrl && !variantIds ? <Link href={detailUrl} aria-label={`View ${item.title}`} className="focus-ring block">{productImage}</Link> : productImage}
+              <article key={id} id={id} data-variant-id={item.id} className={`group scroll-mt-20 overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.045] ${variantIds ? "md:grid md:grid-cols-2" : ""}`}>
+                {detailUrl && !variantIds ? <Link href={detailUrl} aria-label={`View ${title}`} className="focus-ring block">{productImage}</Link> : productImage}
 
                 <div className={variantIds ? "flex min-w-0 flex-col p-5 md:p-6" : "p-5"}>
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0 flex-1 basis-40">
-                      <h2 className="mt-2 text-2xl font-semibold tracking-tight">{detailUrl && !variantIds ? <Link href={detailUrl} className="focus-ring hover:text-pulse">{item.title}</Link> : item.title}</h2>
+                      <h2 className="mt-2 text-2xl font-semibold tracking-tight">{detailUrl && !variantIds ? <Link href={detailUrl} className="focus-ring hover:text-pulse">{title}</Link> : title}</h2>
                     </div>
                     <p className="shrink-0 rounded-full bg-white px-3 py-1 text-sm font-semibold text-ink">
                       {formatPrice(item.unitAmount)}
                     </p>
                   </div>
-                  <p className="mt-3 text-sm leading-6 text-white/60">{item.description}</p>
-                  {variants.length > 1 ? (
+                  <p className="mt-3 text-sm leading-6 text-white/60">{description}</p>
+                  {options.length > 1 ? (
                     <div className="mt-6">
-                      <label htmlFor="review-product-option" className="block text-sm font-semibold">{optionLabel}</label>
-                      <select id="review-product-option" value={selectedItem.id} onChange={(event) => {
-                        setSelectedVariant(event.target.value);
-                        const url = new URL(window.location.href);
-                        url.searchParams.set("variant", event.target.value);
-                        window.history.replaceState(window.history.state, "", url);
+                      <label htmlFor={optionId} className="block text-sm font-semibold">{variantIds ? optionLabel : "Pack size"}</label>
+                      <select id={optionId} value={item.id} onChange={(event) => {
+                        const value = event.target.value;
+                        if (variantIds) {
+                          setSelectedVariant(value);
+                          const url = new URL(window.location.href);
+                          url.searchParams.set("variant", value);
+                          window.history.replaceState(window.history.state, "", url);
+                        } else {
+                          setShopSelections((current) => ({ ...current, [id]: value }));
+                        }
                       }} className="focus-ring mt-2 min-h-12 w-full rounded-2xl border border-white/20 bg-steel px-3 py-3 text-base text-white">
-                        {variants.map((variant) => <option key={variant.id} value={variant.id}>{variant.finish} — {formatPrice(variant.unitAmount)}</option>)}
+                        {options.map((variant) => <option key={variant.id} value={variant.id}>{variantIds ? variant.finish : variant.id.endsWith("-3-pack") ? "3 cards" : variant.id.endsWith("-5-pack") ? "5 cards" : "1 card"} — {formatPrice(variant.unitAmount)}</option>)}
                       </select>
                     </div>
                   ) : null}
