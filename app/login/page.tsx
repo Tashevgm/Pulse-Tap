@@ -40,7 +40,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             Manage your PulseTap products.
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-white/66">
-            Log in to update card links, view QR backups, and check product activity.
+            Update your links and check product activity.
           </p>
           <div className="mt-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
             {[

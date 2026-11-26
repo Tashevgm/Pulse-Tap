@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: "%s | PulseTap"
   },
   description:
-    "Premium NFC and QR smart products for reviews, social links, WiFi, restaurants and business profiles. Tap. Activate. Done. No app required.",
+    "NFC cards for reviews and social links. NFC and QR stands for your counter. Editable links and UK delivery.",
   keywords: [
     "PulseTap",
     "NFC cards",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: "PulseTap | Smart NFC + QR Products",
-    description: "Tap. Activate. Done. Premium NFC + QR products with no app required.",
+    description: "NFC cards and NFC + QR stands for your business. Tap. Activate. Done.",
     url: "https://www.pulse-tap.com",
     siteName: "PulseTap",
     type: "website"

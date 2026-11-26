@@ -18,9 +18,9 @@ const guides = [
     copy: "Tap the back middle or upper back of the phone against the product. Some Android phones require NFC to be enabled in quick settings."
   },
   {
-    title: "QR backup",
+    title: "QR on stands",
     icon: QrCode,
-    copy: "Open the camera, point it at the QR code, then tap the browser prompt. QR is the fallback when NFC is unavailable."
+    copy: "Stands have a QR code. Open your camera and scan it to open the link."
   },
   {
     title: "WiFi products",
@@ -37,8 +37,8 @@ const troubleshooting = [
 
 const programmingSteps = [
   {
-    title: "Tap or scan your card",
-    copy: "Hold your phone near the PulseTap card or scan the QR code to open the activation page automatically.",
+    title: "Tap your card",
+    copy: "Tap your card to open activation. For stands, tap or scan the QR code.",
     icon: Smartphone
   },
   {
@@ -53,7 +53,7 @@ const programmingSteps = [
   },
   {
     title: "Click Activate Card",
-    copy: "After activation, every tap or scan of the same card will open your saved destination link.",
+    copy: "After activation, each tap opens your saved link.",
     icon: MousePointerClick
   }
 ];
@@ -68,7 +68,7 @@ export default function SupportPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.34em] text-pulse">Support</p>
           <h1 className="mt-5 text-4xl font-semibold tracking-tight md:text-6xl">Simple setup guides for every tap.</h1>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-white/66">
-            PulseTap is built to work without an app. These guides help customers find the NFC area, use QR backup and troubleshoot activation.
+            Cards use NFC. Stands use NFC or QR. Follow the steps below to get started.
           </p>
         </div>
       </section>

@@ -31,7 +31,7 @@ export default async function ActivatePage({ searchParams }: ActivatePageProps) 
             Activate your card in one simple flow.
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-white/66">
-            Tap or scan your PulseTap product, paste your destination URL, then activate. The card is detected automatically from its private claim link.
+            Tap your card, add your link and activate. Stands can also use their QR code.
           </p>
           <div className="mt-8 grid gap-3 text-sm text-white/62 sm:grid-cols-3 lg:grid-cols-1">
             {["Card detected", "Paste destination", "Tap activate"].map((item, index) => (

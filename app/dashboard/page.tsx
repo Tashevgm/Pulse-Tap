@@ -45,7 +45,7 @@ export default async function DashboardPage() {
               All your PulseTap products in one place.
             </h1>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-white/66 sm:text-base sm:leading-7">
-              Products appear here after you tap or scan a PulseTap card and connect it to your account.
+              Products appear here after you tap your card and connect it to your account.
             </p>
           </div>
 
