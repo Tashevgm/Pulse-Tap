@@ -5,7 +5,7 @@ import { BadgeCheck, QrCode, Smartphone } from "lucide-react";
 import { ShopCart } from "@/components/shop-cart";
 import { JsonLd } from "@/components/json-ld";
 import { catalog, isProductSlug, productVariants } from "@/lib/catalog";
-import { deliveryAmount, formatPrice, freeShippingThreshold } from "@/lib/commerce";
+import { formatPrice } from "@/lib/commerce";
 import { productContent } from "@/lib/product-content";
 import { productStructuredData } from "@/lib/product-structured-data";
 import { pageMetadata } from "@/lib/seo";
@@ -50,26 +50,25 @@ export default async function ProductPage({ params, searchParams }: Props) {
         </div>
       </section>
 
-      <ShopCart key={slug} items={catalog} variantIds={variants.map((item) => item.id)} initialVariantId={selectedId} optionLabel={content.optionLabel} />
-
-      <section className="mx-auto max-w-7xl px-5 pb-28 md:pb-14">
-        <p className="text-sm leading-6 text-white/65">UK &amp; Ireland delivery: {formatPrice(deliveryAmount)}. Free on orders of {formatPrice(freeShippingThreshold)} or more.</p>
-        <div className="mt-5 divide-y divide-white/10 border-y border-white/10">
-          <details className="py-4">
-            <summary className="focus-ring cursor-pointer rounded text-base font-semibold">Setup</summary>
-            <p className="mt-3 max-w-2xl leading-7 text-white/65">{hasQr ? "Tap or scan your stand" : "Tap your card"}, add {content.setupLink} and activate. Change the link later from your account. <Link href="/support" className="text-pulse underline underline-offset-4">Setup guide</Link>.</p>
-          </details>
-          <details className="py-4">
-            <summary className="focus-ring cursor-pointer rounded text-base font-semibold">Phones &amp; accounts</summary>
-            <p className="mt-3 max-w-2xl leading-7 text-white/65">{hasQr ? "Use an NFC-enabled phone to tap, or scan the QR code with the camera." : "An NFC-enabled phone is required. Enable NFC on Android if needed; tap the top edge of an iPhone."} No PulseTap app is needed.{content.accountHelp ? ` ${content.accountHelp}` : ""}</p>
-          </details>
-          <details className="py-4">
-            <summary className="focus-ring cursor-pointer rounded text-base font-semibold">Delivery &amp; returns</summary>
-            <p className="mt-3 max-w-2xl leading-7 text-white/65">Delivery and discounts are confirmed at checkout. <Link href="/terms" className="text-pulse underline underline-offset-4">Read our terms</Link> or <a href="mailto:info@pulse-tap.com" className="text-pulse underline underline-offset-4">contact us</a> for help with your order.</p>
-          </details>
-        </div>
-        <p className="mt-6 text-sm text-white/65"><Link href={`/products/${content.relatedSlug}`} className="font-semibold text-pulse underline underline-offset-4">{content.relatedLabel}</Link>.</p>
-      </section>
+      <ShopCart key={slug} items={catalog} variantIds={variants.map((item) => item.id)} initialVariantId={selectedId} optionLabel={content.optionLabel}>
+        <section className="mt-6">
+          <div className="divide-y divide-white/10 border-y border-white/10">
+            <details className="py-4">
+              <summary className="focus-ring cursor-pointer rounded text-base font-semibold">Setup</summary>
+              <p className="mt-3 max-w-2xl leading-7 text-white/65">{hasQr ? "Tap or scan your stand" : "Tap your card"}, add {content.setupLink} and activate. Change the link later from your account. <Link href="/support" className="text-pulse underline underline-offset-4">Setup guide</Link>.</p>
+            </details>
+            <details className="py-4">
+              <summary className="focus-ring cursor-pointer rounded text-base font-semibold">Phones &amp; accounts</summary>
+              <p className="mt-3 max-w-2xl leading-7 text-white/65">{hasQr ? "Use an NFC-enabled phone to tap, or scan the QR code with the camera." : "An NFC-enabled phone is required. Enable NFC on Android if needed; tap the top edge of an iPhone."} No PulseTap app is needed.{content.accountHelp ? ` ${content.accountHelp}` : ""}</p>
+            </details>
+            <details className="py-4">
+              <summary className="focus-ring cursor-pointer rounded text-base font-semibold">Delivery &amp; returns</summary>
+              <p className="mt-3 max-w-2xl leading-7 text-white/65">Delivery and discounts are confirmed at checkout. <Link href="/terms" className="text-pulse underline underline-offset-4">Read our terms</Link> or <a href="mailto:info@pulse-tap.com" className="text-pulse underline underline-offset-4">contact us</a> for help with your order.</p>
+            </details>
+          </div>
+          <p className="mt-6 text-sm text-white/65"><Link href={`/products/${content.relatedSlug}`} className="font-semibold text-pulse underline underline-offset-4">{content.relatedLabel}</Link>.</p>
+        </section>
+      </ShopCart>
     </main>
   );
 }

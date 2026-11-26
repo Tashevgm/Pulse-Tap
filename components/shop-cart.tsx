@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowRight, Loader2, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { productDetailUrl } from "@/lib/product-urls";
 import { deliveryAmount, formatPrice, freeShippingThreshold } from "@/lib/commerce";
@@ -31,6 +31,7 @@ type ShopCartProps = {
   variantIds?: string[];
   initialVariantId?: string;
   optionLabel?: string;
+  children?: ReactNode;
 };
 
 const storageKey = "pulsetap_cart";
@@ -51,7 +52,7 @@ function saveCart(cart: CartLine[]) {
   window.localStorage.setItem(storageKey, JSON.stringify(cart));
 }
 
-export function ShopCart({ items, variantIds, initialVariantId, optionLabel }: ShopCartProps) {
+export function ShopCart({ items, variantIds, initialVariantId, optionLabel, children }: ShopCartProps) {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartReady, setCartReady] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState(initialVariantId ?? variantIds?.[0] ?? "");
@@ -156,23 +157,11 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel }: S
     <section id={variantIds ? "buy-options" : "shop-grid"} className="scroll-mt-20 px-5 py-10 pb-28 md:py-12 md:pb-16">
       <div className="mx-auto grid max-w-7xl gap-6 xl:grid-cols-[1fr_380px]">
         <div>
-          {variants.length > 1 ? (
-            <div className="mb-5">
-              <label htmlFor="review-product-option" className="block text-base font-semibold">{optionLabel}</label>
-              <select id="review-product-option" value={selectedItem.id} onChange={(event) => {
-                setSelectedVariant(event.target.value);
-                const url = new URL(window.location.href);
-                url.searchParams.set("variant", event.target.value);
-                window.history.replaceState(window.history.state, "", url);
-              }} className="focus-ring mt-3 min-h-12 w-full rounded-2xl border border-white/20 bg-steel px-4 py-3 text-base text-white">
-                {variants.map((item) => <option key={item.id} value={item.id}>{item.finish} — {formatPrice(item.unitAmount)}</option>)}
-              </select>
-            </div>
-          ) : null}
           <div className={`grid gap-5 ${variantIds ? "" : "md:grid-cols-2"}`}>
           {visibleItems.map((item) => {
             const quantity = getQuantity(item.id);
             const isProductPhoto = item.image.endsWith(".png");
+            const enlargeCard = Boolean(variantIds) && isProductPhoto && !item.id.includes("-pack") && item.id !== "starter-bundle";
             const detailUrl = productDetailUrl(item);
             const productImage = (
               <div className={`relative overflow-hidden bg-white ${variantIds ? "h-64 md:h-full md:min-h-[360px]" : "h-72"}`}>
@@ -183,7 +172,7 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel }: S
                   sizes="(max-width: 767px) calc(100vw - 42px), (max-width: 1279px) calc((100vw - 62px) / 2), 410px"
                   quality={85}
                   priority={Boolean(variantIds)}
-                  className={`transition duration-500 group-hover:scale-105 ${isProductPhoto ? "object-contain p-3" : "object-cover"}`}
+                  className={`transition duration-500 ${enlargeCard ? "scale-[1.35] group-hover:scale-[1.4]" : "group-hover:scale-105"} ${isProductPhoto ? "object-contain p-3" : "object-cover"}`}
                 />
                 <div className="absolute left-4 top-4 rounded-full border border-white/18 bg-black/50 px-3 py-1 text-xs font-semibold">
                   {item.hasQr ? "NFC + QR" : "NFC only"}
@@ -195,7 +184,7 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel }: S
               <article key={item.id} id={item.id} className={`group scroll-mt-20 overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.045] ${variantIds ? "md:grid md:grid-cols-2" : ""}`}>
                 {detailUrl && !variantIds ? <Link href={detailUrl} aria-label={`View ${item.title}`} className="focus-ring block">{productImage}</Link> : productImage}
 
-                <div className="p-5">
+                <div className={variantIds ? "flex min-w-0 flex-col p-5 md:p-6" : "p-5"}>
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0 flex-1 basis-40">
                       <h2 className="mt-2 text-2xl font-semibold tracking-tight">{detailUrl && !variantIds ? <Link href={detailUrl} className="focus-ring hover:text-pulse">{item.title}</Link> : item.title}</h2>
@@ -205,44 +194,61 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel }: S
                     </p>
                   </div>
                   <p className="mt-3 text-sm leading-6 text-white/60">{item.description}</p>
-                  <div className="mt-5 flex flex-wrap items-center gap-3">
-                    {quantity > 0 ? (
-                      <div className="inline-flex items-center rounded-full border border-white/14 bg-white/8 p-1">
+                  {variants.length > 1 ? (
+                    <div className="mt-6">
+                      <label htmlFor="review-product-option" className="block text-sm font-semibold">{optionLabel}</label>
+                      <select id="review-product-option" value={selectedItem.id} onChange={(event) => {
+                        setSelectedVariant(event.target.value);
+                        const url = new URL(window.location.href);
+                        url.searchParams.set("variant", event.target.value);
+                        window.history.replaceState(window.history.state, "", url);
+                      }} className="focus-ring mt-2 min-h-12 w-full rounded-2xl border border-white/20 bg-steel px-3 py-3 text-base text-white">
+                        {variants.map((variant) => <option key={variant.id} value={variant.id}>{variant.finish} — {formatPrice(variant.unitAmount)}</option>)}
+                      </select>
+                    </div>
+                  ) : null}
+                  <div className={variantIds ? "mt-6 md:mt-auto md:pt-6" : "mt-5"}>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {quantity > 0 ? (
+                        <div className="inline-flex items-center rounded-full border border-white/14 bg-white/8 p-1">
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item.id, quantity - 1)}
+                            className="focus-ring grid h-9 w-9 place-items-center rounded-full text-white/80 transition hover:bg-white/12 hover:text-white"
+                            aria-label={`Remove one ${item.title}`}
+                          >
+                            <Minus className="h-4 w-4" />
+                          </button>
+                          <span className="w-9 text-center text-sm font-semibold">{quantity}</span>
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item.id, quantity + 1)}
+                            className="focus-ring grid h-9 w-9 place-items-center rounded-full text-white/80 transition hover:bg-white/12 hover:text-white"
+                            aria-label={`Add one ${item.title}`}
+                          >
+                            <Plus className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ) : (
                         <button
                           type="button"
-                          onClick={() => updateQuantity(item.id, quantity - 1)}
-                          className="focus-ring grid h-9 w-9 place-items-center rounded-full text-white/80 transition hover:bg-white/12 hover:text-white"
-                          aria-label={`Remove one ${item.title}`}
+                          onClick={() => updateQuantity(item.id, 1)}
+                          className={`focus-ring inline-flex items-center justify-center rounded-full bg-white text-sm font-semibold text-ink transition hover:bg-pulse ${variantIds ? "min-h-12 w-full px-5 py-3" : "px-4 py-2"}`}
                         >
-                          <Minus className="h-4 w-4" />
+                          Add to cart
+                          <Plus className="ml-2 h-4 w-4" />
                         </button>
-                        <span className="w-9 text-center text-sm font-semibold">{quantity}</span>
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(item.id, quantity + 1)}
-                          className="focus-ring grid h-9 w-9 place-items-center rounded-full text-white/80 transition hover:bg-white/12 hover:text-white"
-                          aria-label={`Add one ${item.title}`}
-                        >
-                          <Plus className="h-4 w-4" />
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => updateQuantity(item.id, 1)}
-                        className="focus-ring inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:bg-pulse"
-                      >
-                        Add to cart
-                        <Plus className="ml-2 h-4 w-4" />
-                      </button>
-                    )}
-                    {!variantIds ? <Link href={detailUrl ?? "/support"} className="focus-ring text-sm font-semibold text-pulse underline underline-offset-4">{detailUrl ? "View product" : "Setup guide"}</Link> : null}
+                      )}
+                      {!variantIds ? <Link href={detailUrl ?? "/support"} className="focus-ring text-sm font-semibold text-pulse underline underline-offset-4">{detailUrl ? "View product" : "Setup guide"}</Link> : null}
+                    </div>
+                    {variantIds ? <p className="mt-4 border-t border-white/10 pt-4 text-xs leading-5 text-white/60">UK &amp; Ireland delivery: {formatPrice(deliveryAmount)}<br />Free on orders of {formatPrice(freeShippingThreshold)} or more.</p> : null}
                   </div>
                 </div>
               </article>
             );
           })}
           </div>
+          {children}
         </div>
 
         {mobileCartOpen ? (

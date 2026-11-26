@@ -48,6 +48,16 @@ if (!["localhost", "127.0.0.1"].includes(new URL(origin).hostname)) throw Error(
     }
     console.log("PASS all 16 shop photos, titles and View product links; correct product and variant pages");
 
+    await page.goto(`${origin}/products/google-review-card?variant=google-review-card-black`);
+    await page.waitForLoadState("networkidle");
+    await page.locator("#review-product-option").selectOption("google-review-card-white-5-pack");
+    const selectedPack = page.locator('article[id="google-review-card-white-5-pack"]');
+    await selectedPack.getByRole("heading", { name: "Google Review Card 5 Pack - White", exact: true }).waitFor();
+    assert.ok((await selectedPack.innerText()).includes("£24.99"));
+    await selectedPack.getByRole("button", { name: "Add to cart", exact: true }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("variant"), "google-review-card-white-5-pack");
+    console.log("PASS colour/pack selection updates the product, price and URL inside the buying panel");
+
     // Product navigation must not consume cart controls or lose a mixed cart.
     for (const id of ["google-review-card-black-3-pack", "instagram-card-5-pack", "google-review-stand"]) {
       await page.goto(`${origin}/shop`);
@@ -68,9 +78,9 @@ if (!["localhost", "127.0.0.1"].includes(new URL(origin).hostname)) throw Error(
     assert.deepEqual(checkout.items.map((item) => item.productId).sort(), ["google-review-card-black-3-pack", "instagram-card-5-pack", "google-review-stand"].sort());
     console.log("PASS separate Add to cart controls, mixed cart persistence, total and mocked checkout");
 
-    for (const width of [390, 1440]) {
+    for (const width of [390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const route of ["/", "/shop", "/products/instagram-card", "/products/google-review-stand"]) {
+      for (const route of ["/", "/shop", "/products/google-review-card?variant=google-review-card-black", "/products/instagram-card", "/products/google-review-stand"]) {
         await page.goto(`${origin}${route}`);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${route} at ${width}px`);
       }
@@ -97,6 +107,8 @@ if (!["localhost", "127.0.0.1"].includes(new URL(origin).hostname)) throw Error(
           await page.goto(`${origin}${route}`);
           await page.screenshot({ path: path.join(process.env.SEO_SCREENSHOT_DIR, `${name}-${width}.png`), fullPage: true });
         }
+        await page.goto(`${origin}/products/google-review-card?variant=google-review-card-black`);
+        await page.locator("#buy-options > div").screenshot({ path: path.join(process.env.SEO_SCREENSHOT_DIR, `buy-panel-${width}.png`) });
       }
     }
     await context.close();
