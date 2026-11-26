@@ -13,8 +13,8 @@ export const productContent: Record<ProductSlug, {
   "google-review-card": {
     title: "NFC Google Review Card",
     description: "Let customers tap straight to your Google review page. Choose black or white NFC-only cards, singly or in packs of three or five. UK delivery available.",
-    intro: "One tap opens your Google review page. Choose your colour and pack size below.",
-    optionLabel: "Choose colour and pack size",
+    intro: "One tap opens your Google review page. Choose your pack size below.",
+    optionLabel: "Choose pack size",
     setupLink: "your Google review link",
     accountHelp: "Google sign-in is required to post a review.",
     relatedSlug: "google-review-stand",

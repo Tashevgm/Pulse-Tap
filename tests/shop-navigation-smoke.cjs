@@ -41,6 +41,12 @@ if (!["localhost", "127.0.0.1"].includes(new URL(origin).hostname)) throw Error(
         assert.equal(await page.locator("h1").count(), 1);
         const option = page.locator("#review-product-option");
         if (await option.count()) assert.equal(await option.inputValue(), variantId);
+        if (variantId.startsWith("google-review-card")) {
+          const choices = await option.locator("option").evaluateAll((options) => options.map((option) => option.value));
+          assert.equal(choices.length, 3);
+          assert.ok(choices.every((id) => id.includes("black") === variantId.includes("black")));
+          assert.ok((await page.locator("h1").innerText()).endsWith(variantId.includes("black") ? "Black" : "White"));
+        }
         const canonical = new URL(detailUrl, "https://www.pulse-tap.com");
         canonical.search = "";
         await page.waitForFunction((expected) => {
@@ -58,13 +64,13 @@ if (!["localhost", "127.0.0.1"].includes(new URL(origin).hostname)) throw Error(
 
     await page.goto(`${origin}/products/google-review-card?variant=google-review-card-black`);
     await page.waitForLoadState("networkidle");
-    await page.locator("#review-product-option").selectOption("google-review-card-white-5-pack");
-    const selectedPack = page.locator('article[id="google-review-card-white-5-pack"]');
-    await selectedPack.getByRole("heading", { name: "Google Review Card 5 Pack - White", exact: true }).waitFor();
+    await page.locator("#review-product-option").selectOption("google-review-card-black-5-pack");
+    const selectedPack = page.locator('article[id="google-review-card-black-5-pack"]');
+    await selectedPack.getByRole("heading", { name: "Google Review Card 5 Pack - Black", exact: true }).waitFor();
     assert.ok((await selectedPack.innerText()).includes("£24.99"));
     await selectedPack.getByRole("button", { name: "Add to cart", exact: true }).waitFor();
-    assert.equal(new URL(page.url()).searchParams.get("variant"), "google-review-card-white-5-pack");
-    console.log("PASS colour/pack selection updates the product, price and URL inside the buying panel");
+    assert.equal(new URL(page.url()).searchParams.get("variant"), "google-review-card-black-5-pack");
+    console.log("PASS colours stay separate and pack selection updates the product, price and URL");
 
     // Product navigation must not consume cart controls or lose a mixed cart.
     for (const [id, variant] of [["google-review-card-black", "google-review-card-black-3-pack"], ["instagram-card", "instagram-card-5-pack"], ["google-review-stand", "google-review-stand"]]) {

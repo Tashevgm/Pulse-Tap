@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { BadgeCheck, QrCode, Smartphone } from "lucide-react";
 import { ShopCart } from "@/components/shop-cart";
 import { JsonLd } from "@/components/json-ld";
-import { catalog, isProductSlug, productVariants } from "@/lib/catalog";
+import { catalog, groupShopItems, isProductSlug, productVariants } from "@/lib/catalog";
 import { formatPrice } from "@/lib/commerce";
 import { productContent } from "@/lib/product-content";
 import { productStructuredData } from "@/lib/product-structured-data";
@@ -27,9 +27,12 @@ export default async function ProductPage({ params, searchParams }: Props) {
   if (!isProductSlug(slug)) notFound();
   const query = await searchParams;
   const content = productContent[slug];
-  const variants = productVariants(slug);
+  const allVariants = productVariants(slug);
+  const selectedId = allVariants.find((item) => item.id === query.variant)?.id ?? allVariants[0].id;
+  const variants = groupShopItems(allVariants).find((group) => group.items.some((item) => item.id === selectedId))?.items ?? allVariants;
+  const colour = slug === "google-review-card" ? selectedId.includes("black") ? "Black" : "White" : null;
+  const title = colour ? `${content.title} - ${colour}` : content.title;
   const hasQr = variants[0].hasQr;
-  const selectedId = variants.find((item) => item.id === query.variant)?.id ?? variants[0].id;
 
   return (
     <main className="bg-ink">
@@ -37,9 +40,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
       <section className="bg-premium-radial px-5 pb-8 pt-8 md:pt-12">
         <div className="mx-auto max-w-7xl">
           <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2 text-sm text-white/60">
-            <Link href="/">Home</Link><span aria-hidden="true">/</span><Link href="/shop">Shop</Link><span aria-hidden="true">/</span><span className="text-white">{content.title}</span>
+            <Link href="/">Home</Link><span aria-hidden="true">/</span><Link href="/shop">Shop</Link><span aria-hidden="true">/</span><span className="text-white">{title}</span>
           </nav>
-          <h1 className="mt-7 max-w-4xl text-4xl font-semibold tracking-tight md:text-6xl">{content.title}</h1>
+          <h1 className="mt-7 max-w-4xl text-4xl font-semibold tracking-tight md:text-6xl">{title}</h1>
           <p className="mt-5 max-w-3xl text-lg leading-8 text-white/70">{content.intro}</p>
           <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm text-white/75">
             <span className="inline-flex items-center gap-2"><Smartphone className="h-4 w-4 text-pulse" />{hasQr ? "NFC tap" : "NFC only"}</span>
@@ -50,7 +53,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         </div>
       </section>
 
-      <ShopCart key={slug} items={catalog} variantIds={variants.map((item) => item.id)} initialVariantId={selectedId} optionLabel={content.optionLabel}>
+      <ShopCart key={variants[0].id} items={catalog} variantIds={variants.map((item) => item.id)} initialVariantId={selectedId} optionLabel={content.optionLabel}>
         <section className="mt-6">
           <div className="divide-y divide-white/10 border-y border-white/10">
             <details className="py-4">
