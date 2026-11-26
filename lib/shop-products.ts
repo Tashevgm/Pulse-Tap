@@ -88,7 +88,7 @@ export const shopProducts: ShopProduct[] = [
     priceLabel: "GBP 7.99",
     unitAmount: 799,
     badge: "Social growth",
-    finish: "Gradient NFC card"
+    finish: "Instagram NFC card"
   },
   {
     id: "instagram-card-3-pack",
