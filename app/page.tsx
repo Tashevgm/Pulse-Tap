@@ -6,6 +6,9 @@ import { productDetailUrl } from "@/lib/product-urls";
 import { pageMetadata } from "@/lib/seo";
 import { ButtonLink, SectionHeading } from "@/components/ui";
 import { MotionDiv, MotionSection } from "@/components/motion";
+import { UsageStats } from "@/components/usage-stats";
+
+export const revalidate = 3600;
 
 export const metadata = pageMetadata(
   "/",
@@ -96,6 +99,8 @@ export default function Home() {
           </MotionDiv>
         </div>
       </section>
+
+      <UsageStats />
 
       <MotionSection
         initial={{ opacity: 0, y: 18 }}
