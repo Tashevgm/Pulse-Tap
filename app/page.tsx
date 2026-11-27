@@ -19,7 +19,7 @@ export const metadata = pageMetadata(
 const faqs = [
   {
     q: "Do customers need to download an app?",
-    a: "No PulseTap app is required. Customers simply tap your NFC card, or tap or scan your stand, to open your link."
+    a: "No PulseTap app is needed. Customers hold their phone near your card or stand to open your link. They can also scan the QR code on your stand."
   },
   {
     q: "Can I update my link after activation?",
