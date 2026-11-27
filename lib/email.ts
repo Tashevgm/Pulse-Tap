@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import type { Card } from "@/lib/cards";
+import { returnsAddress, returnsEmail, returnReasons, returnReceiptText, type ReturnRequest } from "@/lib/returns";
 
 const from = "PulseTap <noreply@pulse-tap.com>";
 const siteUrl = "https://www.pulse-tap.com";
@@ -69,7 +70,7 @@ function shell({ preheader, content }: { preheader: string; content: string }) {
           </td></tr>
           <tr><td bgcolor="#ffffff" style="padding:36px 36px 34px;background:#ffffff;">${content}</td></tr>
           <tr><td bgcolor="#f8fafb" style="padding:20px 30px;border-top:1px solid #e7edef;border-radius:0 0 14px 14px;background:#f8fafb;">
-            <p style="margin:0 0 7px;color:#52616d;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;">Need a hand? Visit <a href="${siteUrl}/support" style="color:#087f83;text-decoration:underline;">PulseTap support</a>.</p>
+            <p style="margin:0 0 7px;color:#52616d;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;">Need a hand? Visit <a href="${siteUrl}/support" style="color:#087f83;text-decoration:underline;">PulseTap support</a> or <a href="${siteUrl}/returns" style="color:#087f83;text-decoration:underline;">returns and refunds</a>.</p>
             <p style="margin:0;color:#87939c;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:17px;">PulseTap is a product of Pixel Solutions Ltd.</p>
           </td></tr>
         </table>
@@ -78,20 +79,54 @@ function shell({ preheader, content }: { preheader: string; content: string }) {
   </body></html>`;
 }
 
-async function sendEmail({ to, subject, html, idempotencyKey }: { to: string; subject: string; html: string; idempotencyKey?: string }) {
+async function sendEmail({ to, subject, html, text, replyTo, idempotencyKey }: { to: string; subject: string; html: string; text?: string; replyTo?: string; idempotencyKey?: string }) {
   const resend = getResendClient();
 
   if (!resend) {
     throw new Error("RESEND_API_KEY is missing; email was not sent.");
   }
 
-  const result = await resend.emails.send({ from, to, subject, html }, idempotencyKey ? { idempotencyKey } : undefined);
+  const result = await resend.emails.send({ from, to, subject, html, ...(text ? { text } : {}), ...(replyTo ? { replyTo } : {}) }, idempotencyKey ? { idempotencyKey } : undefined);
 
   if (result.error) {
     throw new Error(`Resend could not send email: ${result.error.message}`);
   }
 
   return result;
+}
+
+type ReturnEmailArgs = { submission: ReturnRequest; reference: string; idempotencyKey: string };
+
+function returnDetails(submission: ReturnRequest, reference: string) {
+  return detailTable([
+    ["Reference", escapeHtml(reference)], ["Name", escapeHtml(submission.name)],
+    ["Email", escapeHtml(submission.email)], ["Order reference", escapeHtml(submission.orderReference || "Not provided")],
+    ["Request", escapeHtml(returnReasons[submission.reason])], ["Items", escapeHtml(submission.items).replace(/\n/g, "<br />")],
+    ...(submission.message ? [["Message", escapeHtml(submission.message).replace(/\n/g, "<br />")] as [string, string]] : [])
+  ]);
+}
+
+export async function sendReturnRequestEmail({ submission, reference, idempotencyKey }: ReturnEmailArgs) {
+  return sendEmail({
+    to: returnsEmail, replyTo: submission.email, subject: `Return request: ${reference}`, idempotencyKey,
+    text: returnReceiptText(submission, reference),
+    html: shell({ preheader: `New return request ${reference}. Reply to the customer to arrange the next steps.`,
+      content: `${titleBlock("RETURN REQUEST", "A customer needs help with an order", "Reply to this email to contact the customer. Check the order and agree the return, replacement or refund as appropriate. No refund has been issued automatically.")}${returnDetails(submission, reference)}` })
+  });
+}
+
+export async function sendReturnReceiptEmail({ submission, reference, idempotencyKey }: ReturnEmailArgs) {
+  return sendEmail({
+    to: submission.email, replyTo: returnsEmail, subject: `Your PulseTap return request: ${reference}`, idempotencyKey,
+    // Do not repeat free-form input in automatic emails to an unverified address.
+    text: ["PulseTap return request received", `Reference: ${reference}`, `Request: ${returnReasons[submission.reason]}`, "We will reply with the next steps. This is not approval of a refund or replacement.", "Return address:", ...returnsAddress, `Contact: ${returnsEmail}`].join("\n"),
+    html: shell({ preheader: `Your request ${reference} has been sent to PulseTap. Keep this email for your records.`,
+      content: `${titleBlock("REQUEST RECEIVED", "We have your return request", "We will reply with the next steps. Keep this confirmation for your records. This is not approval of a refund or replacement.")}
+        ${detailTable([["Reference", escapeHtml(reference)], ["Request", escapeHtml(returnReasons[submission.reason])]])}
+        <p style="color:#52616d;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:23px;"><strong>Return address</strong><br />${returnsAddress.map(escapeHtml).join("<br />")}</p>
+        <p style="color:#52616d;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:23px;">For a faulty or incorrect item, please contact us before posting so we can arrange the right solution and any return postage. For an eligible change-of-mind cancellation, return the items within 14 days of telling us.</p>
+        ${button("Returns information", `${siteUrl}/returns`)}` })
+  });
 }
 
 export async function sendCardRegisteredEmail({

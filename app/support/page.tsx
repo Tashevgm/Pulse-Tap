@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CircleHelp, Link2, MousePointerClick, QrCode, ScanLine, Smartphone, Wifi } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -70,6 +71,7 @@ export default function SupportPage() {
           <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-white/66">
             Cards use NFC. Stands use NFC or QR. Follow the steps below to get started.
           </p>
+          <Link href="/returns" className="focus-ring mt-7 inline-flex rounded-full border border-white/15 bg-white/5 px-5 py-3 text-base font-medium transition hover:border-pulse/40 hover:text-pulse">Returns &amp; order help</Link>
         </div>
       </section>
 

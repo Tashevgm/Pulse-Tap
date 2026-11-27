@@ -11,6 +11,7 @@ export default function PrivacyPage() {
     <LegalPage
       eyebrow="Privacy"
       title="Privacy policy"
+      updatedAt="27 November 2026"
       intro="This policy explains what information PulseTap collects, why we use it, and the choices customers have."
       sections={[
         {
@@ -31,7 +32,7 @@ export default function PrivacyPage() {
               <li>Order details such as product, email address, payment status and delivery information.</li>
               <li>Activation details such as card ID, claim token, product type and saved redirect URL.</li>
               <li>Tap activity such as tap count, redirect visits, timestamp, user agent and referrer.</li>
-              <li>Support messages or emails you send to us.</li>
+              <li>Support and return requests, including your name, email, order reference, products and messages.</li>
             </ul>
           )
         },
@@ -42,7 +43,7 @@ export default function PrivacyPage() {
               <li>To provide accounts, product activation, editable redirects and profile tools.</li>
               <li>To process payments, orders, delivery and order confirmation emails.</li>
               <li>To show basic activity data such as taps, last tap time and review page visits.</li>
-              <li>To provide support, troubleshoot issues and protect the service from misuse.</li>
+              <li>To provide support, handle returns and refunds, send request confirmations, troubleshoot issues and protect the service from misuse.</li>
               <li>To improve PulseTap products, onboarding and website performance.</li>
             </ul>
           )

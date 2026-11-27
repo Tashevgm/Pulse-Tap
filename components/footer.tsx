@@ -7,6 +7,7 @@ const links = [
   { href: "/activate", label: "Activate" },
   { href: "/dashboard", label: "Profile" },
   { href: "/support", label: "Support" },
+  { href: "/returns", label: "Returns & refunds" },
   { href: "https://pulse-menu.com", label: "PulseMenu" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },

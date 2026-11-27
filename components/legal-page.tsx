@@ -9,11 +9,13 @@ export function LegalPage({
   eyebrow,
   title,
   intro,
+  updatedAt = "19 May 2026",
   sections
 }: {
   eyebrow: string;
   title: string;
   intro: string;
+  updatedAt?: string;
   sections: LegalSection[];
 }) {
   return (
@@ -23,7 +25,7 @@ export function LegalPage({
           <p className="text-xs font-semibold uppercase tracking-[0.34em] text-pulse">{eyebrow}</p>
           <h1 className="mt-5 text-4xl font-semibold tracking-tight md:text-6xl">{title}</h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-white/66">{intro}</p>
-          <p className="mt-5 text-sm text-white/46">Last updated: 19 May 2026</p>
+          <p className="mt-5 text-sm text-white/46">Last updated: {updatedAt}</p>
         </div>
       </section>
 

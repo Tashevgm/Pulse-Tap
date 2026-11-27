@@ -38,6 +38,7 @@ export default function CheckoutSuccessPage() {
             Back to shop
           </Link>
         </div>
+        <p className="mt-7 text-base text-white/60">Need help with your order? <Link href="/returns" className="text-pulse underline underline-offset-4">Returns &amp; refunds</Link></p>
       </section>
     </main>
   );

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
 
 export const metadata: Metadata = {
@@ -11,6 +12,7 @@ export default function TermsPage() {
     <LegalPage
       eyebrow="Legal"
       title="Terms of service"
+      updatedAt="27 November 2026"
       intro="These terms explain how customers can use the PulseTap website, products, activation flow, profile tools and checkout."
       sections={[
         {
@@ -84,9 +86,11 @@ export default function TermsPage() {
           title: "Returns and issues",
           body: (
             <p>
-              If there is a problem with your order, contact us as soon as possible. Custom or programmed products may
-              have different return handling where they have been made or configured specifically for you, but this does
-              not affect your statutory rights.
+              Visit our <Link className="text-pulse hover:text-white" href="/returns">returns and refunds page</Link> to
+              send a return or cancellation request, report a faulty or incorrect item, and find the return address.
+              Eligible UK consumer orders placed online normally have a 14-day cancellation period after delivery.
+              Genuinely personalised products and business purchases may have different cancellation rights.
+              Product activation alone is not treated as an automatic reason to reject a return. Your statutory rights are unaffected.
             </p>
           )
         },
