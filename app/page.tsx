@@ -18,20 +18,20 @@ export const metadata = pageMetadata(
 
 const faqs = [
   {
-    q: "Do customers need an app?",
-    a: "No PulseTap app is needed. Cards use NFC; stands use NFC or QR."
+    q: "Do customers need to download an app?",
+    a: "No PulseTap app is required. Customers simply tap your NFC card, or tap or scan your stand, to open your link."
   },
   {
-    q: "Can I change where my card goes later?",
-    a: "Yes. Update your link from your account."
+    q: "Can I update my link after activation?",
+    a: "Yes. Update your link anytime from your PulseTap account and keep using the same card or stand."
   },
   {
-    q: "Which phones work?",
-    a: "Cards need an NFC-enabled phone. Stands also have a QR code for the phone camera."
+    q: "Which smartphones are compatible?",
+    a: "An NFC-enabled smartphone is needed to tap. Stands also include a QR code that customers can scan with their camera."
   },
   {
-    q: "Can it work for restaurants?",
-    a: "Yes. Use a stand for your review, social or menu link."
+    q: "How can PulseTap help my restaurant?",
+    a: "Make it easy for guests to find your Google review page, social profile or digital menu. Just tap or scan your stand."
   }
 ];
 
@@ -193,8 +193,8 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="bg-white/[0.035] px-5 py-20">
-        <SectionHeading eyebrow="FAQ" title="Quick answers." copy="Setup, phones and editable links." />
+      <section id="faq" className="scroll-mt-24 bg-white/[0.035] px-5 py-20">
+        <SectionHeading eyebrow="FAQ" title="Your questions, answered." copy="Simple setup. Easy updates. More ways to connect." />
         <div className="mx-auto mt-10 max-w-4xl divide-y divide-white/10 rounded-3xl border border-white/10 bg-white/[0.045]">
           {faqs.map((faq) => (
             <details key={faq.q} className="p-6">
