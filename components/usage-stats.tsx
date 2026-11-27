@@ -17,14 +17,14 @@ export async function UsageStats() {
         </h2>
         <dl className="mt-6 grid grid-cols-3 divide-x divide-white/10 text-center">
           {[
-            { label: "Products activated", value: stats.products },
-            { label: "Customer accounts", value: stats.accounts },
-            { label: "Recorded taps", value: stats.taps }
-          ].map(({ label, value }) => (
+            { label: "Products activated", value: stats.products, step: 100 },
+            { label: "Customer accounts", value: stats.accounts, step: 100 },
+            { label: "Recorded taps", value: stats.taps, step: 1000 }
+          ].map(({ label, value, step }) => (
             <div key={label} className="flex flex-col-reverse gap-2">
               <dt className="px-1 text-sm text-white/65 sm:text-base">{label}</dt>
-              <dd className="text-xl font-semibold tracking-tight text-pulse min-[360px]:text-2xl min-[400px]:text-3xl sm:text-5xl">
-                <UsageCounter value={value} />
+              <dd className="text-lg font-semibold tracking-tight text-pulse min-[380px]:text-2xl min-[480px]:text-3xl md:text-5xl">
+                <UsageCounter value={Math.floor(value / step) * step} />
               </dd>
             </div>
           ))}
@@ -32,7 +32,7 @@ export async function UsageStats() {
         <details className="mx-auto mt-6 max-w-xl text-center text-sm leading-6 text-white/55">
           <summary className="focus-ring mx-auto w-fit cursor-pointer rounded-sm">About these numbers</summary>
           <p className="mt-2">
-            Activated cards and stands, and the customer accounts linked to them.
+            Figures are rounded down. Activated cards and stands, and the customer accounts linked to them.
             Accounts can cover multiple locations. Taps count product link opens, including repeat visits and tests, and do not count completed reviews.
             Known demo cards and products linking to PulseTap are excluded.
           </p>

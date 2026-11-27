@@ -35,8 +35,8 @@ export function UsageCounter({ value }: { value: number }) {
 
   return (
     <span ref={element} className="tabular-nums">
-      <span aria-hidden="true">{numberFormat.format(displayed)}</span>
-      <span className="sr-only">{numberFormat.format(value)}</span>
+      <span aria-hidden="true">{numberFormat.format(displayed)}+</span>
+      <span className="sr-only">{numberFormat.format(value)} or more</span>
     </span>
   );
 }
