@@ -18,8 +18,8 @@ export const metadata = pageMetadata(
 
 const faqs = [
   {
-    q: "Do customers need to download an app?",
-    a: "No PulseTap app is needed. Customers hold their phone near your card or stand to open your link. They can also scan the QR code on your stand."
+    q: "Do I need to download an app?",
+    a: "No PulseTap app is needed. Just hold your phone near the card or stand to open the link. You can also scan the QR code on a stand."
   },
   {
     q: "Can I update my link after activation?",
