@@ -29,14 +29,26 @@ export async function UsageStats() {
             </div>
           ))}
         </dl>
-        <details className="mx-auto mt-6 max-w-xl text-center text-sm leading-6 text-white/55">
+        <details className="mx-auto mt-6 max-w-4xl text-sm leading-6 text-white/60">
           <summary className="focus-ring mx-auto w-fit cursor-pointer rounded-sm">About these numbers</summary>
-          <p className="mt-2">
-            Figures are rounded down. Activated cards and stands, and the customer accounts linked to them.
-            Accounts can cover multiple locations. Taps count product link opens, including repeat visits and tests, and do not count completed reviews.
-            Known demo cards and products linking to PulseTap are excluded.
-          </p>
-          <p className="mt-1">Checked <time dateTime={stats.checkedAt}>{checkedDate}</time>.</p>
+          <div className="mt-4 rounded-2xl border border-white/10 bg-black/15 p-5 text-left sm:p-6">
+            <dl className="grid gap-5 sm:grid-cols-3 sm:gap-6">
+              {[
+                { label: "Products", copy: "Activated NFC cards and stands." },
+                { label: "Accounts", copy: "Customer accounts linked to activated products. One account may cover several locations." },
+                { label: "Taps", copy: "Product link opens, including repeat visits and tests. These are not completed reviews." }
+              ].map(({ label, copy }) => (
+                <div key={label}>
+                  <dt className="font-medium text-white/85">{label}</dt>
+                  <dd className="mt-1">{copy}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-5 flex flex-col gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+              <p className="max-w-lg">Figures are rounded down. Known demo cards and products linking to PulseTap are excluded.</p>
+              <p className="shrink-0 text-white/45">Checked <time dateTime={stats.checkedAt}>{checkedDate}</time></p>
+            </div>
+          </div>
         </details>
       </div>
     </section>
