@@ -2,17 +2,10 @@
 
 import Script from "next/script";
 import { useEffect, useState } from "react";
-
-type CookieConsentValue = {
-  version: 1;
-  necessary: true;
-  analytics: boolean;
-  marketing: boolean;
-  savedAt: string;
-};
+import { cookieConsentStorageKey, parseCookieConsent, type CookieConsentValue } from "@/lib/cookie-consent";
 
 const clarityProjectId = "x93ogdjcwe";
-const storageKey = "pulsetap_cookie_consent";
+const storageKey = cookieConsentStorageKey;
 
 function hasAnalyticsConsent() {
   try {
@@ -21,7 +14,7 @@ function hasAnalyticsConsent() {
       return false;
     }
 
-    return Boolean((JSON.parse(stored) as CookieConsentValue).analytics);
+    return Boolean(parseCookieConsent(stored)?.analytics);
   } catch {
     return false;
   }

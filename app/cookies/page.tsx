@@ -11,6 +11,7 @@ export default function CookiesPage() {
     <LegalPage
       eyebrow="Cookies"
       title="Cookie policy"
+      updatedAt="28 November 2026"
       intro="This policy explains how PulseTap uses cookies and similar browser technologies."
       sections={[
         {
@@ -65,8 +66,10 @@ export default function CookiesPage() {
           body: (
             <p>
               PulseTap uses Microsoft Clarity only when analytics cookies are allowed. Clarity helps us understand how
-              visitors use the website through usage analytics and session insights. PulseTap does not currently load
-              optional advertising or retargeting cookies from the website.
+              visitors use the website through usage analytics and session insights. When you allow marketing cookies,
+              Google Ads tags managed through Google Tag Manager measure advertising activity on our public shopping
+              and information pages. Advertising tags stay blocked until you give permission. Enhanced conversions
+              using customer-provided personal information and personalised advertising are disabled in this setup.
             </p>
           )
         },

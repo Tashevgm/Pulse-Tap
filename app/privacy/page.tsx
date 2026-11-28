@@ -11,7 +11,7 @@ export default function PrivacyPage() {
     <LegalPage
       eyebrow="Privacy"
       title="Privacy policy"
-      updatedAt="27 November 2026"
+      updatedAt="28 November 2026"
       intro="This policy explains what information PulseTap collects, why we use it, and the choices customers have."
       sections={[
         {
@@ -74,6 +74,9 @@ export default function PrivacyPage() {
               We use trusted providers to operate PulseTap, including Supabase for authentication and database services,
               Stripe for checkout and payments, Resend for app emails, Vercel for hosting and GitHub for code hosting.
               These providers process data only as needed to provide their services to us.
+              With your cookie permission, we also use Microsoft Clarity for website analytics and Google Ads,
+              managed through Google Tag Manager, to measure advertising activity. You can change your choices
+              using Cookie settings in the footer.
             </p>
           )
         },

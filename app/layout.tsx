@@ -5,6 +5,7 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { CookieConsent } from "@/components/cookie-consent";
 import { ClarityAnalytics } from "@/components/clarity-analytics";
+import { GoogleTagManager } from "@/components/google-tag-manager";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -49,6 +50,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.variable}>
+      <head><GoogleTagManager /></head>
       <body className="font-sans antialiased">
         <Header />
         {children}

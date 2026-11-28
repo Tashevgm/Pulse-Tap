@@ -3,16 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
+import { cookieConsentVersion, cookieConsentStorageKey, parseCookieConsent, type CookieConsentValue } from "@/lib/cookie-consent";
 
-type CookieConsentValue = {
-  version: 1;
-  necessary: true;
-  analytics: boolean;
-  marketing: boolean;
-  savedAt: string;
-};
-
-const storageKey = "pulsetap_cookie_consent";
+const storageKey = cookieConsentStorageKey;
 
 function readConsent() {
   if (typeof window === "undefined") {
@@ -21,7 +14,7 @@ function readConsent() {
 
   try {
     const stored = window.localStorage.getItem(storageKey);
-    return stored ? (JSON.parse(stored) as CookieConsentValue) : null;
+    return parseCookieConsent(stored);
   } catch {
     return null;
   }
@@ -29,7 +22,7 @@ function readConsent() {
 
 function saveConsent(consent: Omit<CookieConsentValue, "version" | "necessary" | "savedAt">) {
   const value: CookieConsentValue = {
-    version: 1,
+    version: cookieConsentVersion,
     necessary: true,
     ...consent,
     savedAt: new Date().toISOString()
@@ -150,7 +143,7 @@ export function CookieConsent() {
               <span>
                 <span className="font-semibold text-white">Marketing cookies</span>
                 <span className="mt-1 block text-sm leading-6 text-white/60">
-                  Used for advertising or retargeting. PulseTap does not currently load optional marketing cookies.
+                  Let Google Ads measure how our advertising performs. Only enabled with your permission.
                 </span>
               </span>
               <input
