@@ -127,6 +127,7 @@ test("checkout recalculates bundle SKU, price and order total on the server", as
     const response = await harness.run([{ productId, quantity, unitAmount: 1 }]);
     assert.equal(response.status, 200);
     const lines = harness.sessions[0].line_items;
+    assert.equal(harness.sessions[0].success_url, 'http://localhost/checkout/complete?session_id={CHECKOUT_SESSION_ID}');
     assert.equal(lines.length, 1);
     assert.equal(lines[0].quantity, 1);
     assert.equal(lines[0].price_data.unit_amount, subtotal);
@@ -149,6 +150,7 @@ test("Stripe REST fallback uses the same bundle SKU and amount, without network 
     const response = await harness.run([{ productId: "facebook-card", quantity: 5 }]);
     assert.equal(response.status, 200);
     assert.equal(calls.length, 1);
+    assert.equal(calls[0].params.get('success_url'), 'http://localhost/checkout/complete?session_id={CHECKOUT_SESSION_ID}');
     assert.equal(calls[0].params.get("line_items[0][price_data][unit_amount]"), "2499");
     assert.equal(calls[0].params.get("line_items[0][quantity]"), "1");
     assert.equal(calls[0].params.get("line_items[0][price_data][product_data][metadata][pulseTapProductId]"), "facebook-card-5-pack");

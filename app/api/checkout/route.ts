@@ -50,7 +50,7 @@ async function createCheckoutSessionWithRest({
     ? process.env.STRIPE_FREE_SHIPPING_RATE_ID
     : process.env.STRIPE_ROYALMAIL_SHIPPING_RATE_ID;
   params.set("mode", "payment");
-  params.set("success_url", `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`);
+  params.set("success_url", `${origin}/checkout/complete?session_id={CHECKOUT_SESSION_ID}`);
   params.set("cancel_url", `${origin}/checkout/cancel`);
   params.set("customer_email", customerEmail);
   params.set("billing_address_collection", "auto");
@@ -181,7 +181,7 @@ export async function POST(request: Request) {
       const stripe = createStripeClient();
       session = await stripe.checkout.sessions.create({
         mode: "payment",
-        success_url: `${requestUrl.origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+        success_url: `${requestUrl.origin}/checkout/complete?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${requestUrl.origin}/checkout/cancel`,
         customer_email: customerEmail,
         billing_address_collection: "auto",

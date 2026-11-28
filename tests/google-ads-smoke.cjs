@@ -13,6 +13,9 @@ const choice = changes => ({ version: 2, necessary: true, analytics: false, mark
   assert.equal(response.status, 200);
   const container = await response.text();
   assert.ok(container.includes('AW-18600673770'));
+  const destinationResponse = await fetch('https://www.googletagmanager.com/gtag/destination?id=AW-18600673770&l=dataLayer');
+  assert.equal(destinationResponse.status, 200);
+  const destinationScript = await destinationResponse.text();
   const browser = await chromium.launch({ executablePath: process.env.SEO_CHROME_PATH });
   const contexts = [];
   async function setup(stored) {
@@ -22,20 +25,27 @@ const choice = changes => ({ version: 2, necessary: true, analytics: false, mark
       if (!sessionStorage.getItem('ads-test-seeded')) { localStorage.setItem(key, JSON.stringify(stored)); sessionStorage.setItem('ads-test-seeded', 'yes'); }
     }, { key, stored });
     let loads = 0, clarity = 0;
-    const errors = [];
+    const errors = [], measurementRequests = [];
     await context.route('**/*', async route => {
       const request = route.request(), url = new URL(request.url());
-      if (!['GET', 'HEAD'].includes(request.method())) return route.fulfill({ status: 204 });
+      if (!['GET', 'HEAD'].includes(request.method())) {
+        if (url.origin !== origin) measurementRequests.push(url);
+        return route.fulfill({ status: 204 });
+      }
       if (url.origin === origin) return route.continue();
       if (url.hostname === 'www.googletagmanager.com' && url.pathname === '/gtm.js' && url.searchParams.get('id') === id) {
         loads++; return route.fulfill({ status: 200, contentType: 'application/javascript', body: container });
       }
+      if (url.hostname === 'www.googletagmanager.com' && ['/gtag/destination', '/gtag/js'].includes(url.pathname) && url.searchParams.get('id') === 'AW-18600673770') {
+        return route.fulfill({ status: 200, contentType: 'application/javascript', body: destinationScript });
+      }
+      measurementRequests.push(url);
       if (url.hostname.endsWith('clarity.ms')) clarity++;
       if (request.resourceType() === 'script') return route.fulfill({ status: 200, contentType: 'application/javascript', body: '/* measurement blocked by test */' });
       return route.fulfill({ status: 204 });
     });
     const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
-    return { page, errors, get loads() { return loads; }, get clarity() { return clarity; } };
+    return { page, errors, measurementRequests, get loads() { return loads; }, get clarity() { return clarity; } };
   }
   async function openSettings(page) { await page.getByRole('button', { name: 'Cookie settings', exact: true }).click(); }
   async function marketingOnly(page) {
@@ -101,5 +111,35 @@ const choice = changes => ({ version: 2, necessary: true, analytics: false, mark
     assert.equal(await revoke.page.evaluate(id => Boolean(window.google_tag_manager?.[id]), id), false);
     assert.equal(await revoke.page.evaluate(key => JSON.parse(localStorage.getItem(key)).marketing, key), false);
     console.log('PASS consent withdrawal reloads safely and does not reload the advertising container');
+
+    const receipt = await setup(choice({ marketing: true }));
+    await receipt.page.goto(origin + '/checkout/success', { waitUntil: 'networkidle' });
+    assert.equal(receipt.loads, 0);
+    assert.ok(await receipt.page.getByRole('heading', { name: 'We could not confirm this order here.', exact: true }).isVisible());
+    console.log('PASS direct confirmation-page visits cannot claim an order or load advertising');
+
+    // Browser bridge fixture only. Server verification is tested separately
+    // using mocked Stripe and database responses in checkout-receipt.cjs.
+    // All measurement requests remain intercepted by setup() above.
+    const synthetic = { transactionId: '11111111-2222-4333-8444-555555555555', value: 22.79, currency: 'GBP' };
+    await receipt.page.evaluate(detail => window.dispatchEvent(new CustomEvent('pulsetap-confirmed-purchase', { detail })), synthetic);
+    await receipt.page.waitForFunction(() => window.dataLayer?.some(entry => entry[0] === 'event' && entry[1] === 'conversion'));
+    const events = await receipt.page.evaluate(() => window.dataLayer.filter(entry => entry[0] === 'event' && entry[1] === 'conversion').map(entry => Array.from(entry)));
+    assert.equal(events.length, 1);
+    assert.deepEqual(events[0][2], {
+      send_to: 'AW-18600673770/5CmQCMq2sMEdEOqDv6VF', value: 22.79,
+      currency: 'GBP', transaction_id: synthetic.transactionId
+    });
+    await receipt.page.evaluate(detail => window.dispatchEvent(new CustomEvent('pulsetap-confirmed-purchase', { detail })), synthetic);
+    assert.equal(await receipt.page.evaluate(() => window.dataLayer.filter(entry => entry[0] === 'event' && entry[1] === 'conversion').length), 1);
+    for (let attempt = 0; attempt < 20 && !receipt.measurementRequests.some(url => url.searchParams.get('label') === '5CmQCMq2sMEdEOqDv6VF'); attempt++) await receipt.page.waitForTimeout(250);
+    const conversionRequest = receipt.measurementRequests.find(url => url.searchParams.get('label') === '5CmQCMq2sMEdEOqDv6VF');
+    assert.ok(conversionRequest,
+      'Actual published Google runtime must attempt the conversion request; the test intercepts it before transmission');
+    assert.equal(conversionRequest.searchParams.get('value'), '22.79');
+    assert.equal(conversionRequest.searchParams.get('currency_code'), 'GBP');
+    assert.equal(conversionRequest.searchParams.get('oid'), synthetic.transactionId);
+    assert.deepEqual(receipt.errors, []);
+    console.log('PASS published Google runtime processes purchase bridge and attempts correct conversion; all telemetry intercepted');
   } finally { await Promise.all(contexts.map(context => context.close())); await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

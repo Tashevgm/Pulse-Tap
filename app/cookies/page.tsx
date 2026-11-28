@@ -58,6 +58,8 @@ export default function CookiesPage() {
             <p>
               Stripe may use cookies and similar technologies during checkout to process payments, prevent fraud, support
               payment methods and remember checkout information where you choose to use those features.
+              {" "}PulseTap also uses a secure order-confirmation cookie for up to 24 hours so we can check your payment
+              and show your confirmation without leaving the checkout reference in the page address.
             </p>
           )
         },
@@ -68,8 +70,11 @@ export default function CookiesPage() {
               PulseTap uses Microsoft Clarity only when analytics cookies are allowed. Clarity helps us understand how
               visitors use the website through usage analytics and session insights. When you allow marketing cookies,
               Google Ads tags managed through Google Tag Manager measure advertising activity on our public shopping
-              and information pages. Advertising tags stay blocked until you give permission. Enhanced conversions
+              and information pages and verified order confirmations. With your permission, purchase measurement
+              includes your order reference, total and currency. Advertising tags stay blocked until you give permission. Enhanced conversions
               using customer-provided personal information and personalised advertising are disabled in this setup.
+              {" "}After marketing consent, we remember up to 100 recently measured order references in your browser
+              to avoid counting the same purchase again. You can remove these by clearing your browser&apos;s site data.
             </p>
           )
         },

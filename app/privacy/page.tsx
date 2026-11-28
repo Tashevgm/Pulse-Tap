@@ -75,7 +75,8 @@ export default function PrivacyPage() {
               Stripe for checkout and payments, Resend for app emails, Vercel for hosting and GitHub for code hosting.
               These providers process data only as needed to provide their services to us.
               With your cookie permission, we also use Microsoft Clarity for website analytics and Google Ads,
-              managed through Google Tag Manager, to measure advertising activity. You can change your choices
+                managed through Google Tag Manager, to measure advertising activity, including your order reference,
+                total and currency after a confirmed purchase. You can change your choices
               using Cookie settings in the footer.
             </p>
           )
