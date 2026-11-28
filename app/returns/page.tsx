@@ -18,7 +18,15 @@ const questions = [
   },
   {
     q: "When will I receive my refund?",
-    a: "For an eligible consumer cancellation, we refund within 14 days of receiving the goods back or proof that you sent them, whichever is earlier. We use your original payment method unless you agree otherwise. A full-order cancellation includes the basic outbound delivery charge, but not any extra premium delivery cost. Handling beyond what is needed to inspect the product may affect the refund where the law allows."
+    a: "For a UK consumer change-of-mind return, we issue your refund within 14 days after we receive your items or proof of postage, whichever arrives first. The refund goes back to the payment method you used at checkout."
+  },
+  {
+    q: "Will you refund my original delivery cost?",
+    a: "If you cancel your whole order under UK consumer cancellation rights, we also refund standard delivery. Any extra you paid for an upgraded delivery service is not refunded."
+  },
+  {
+    q: "Can I open the packaging?",
+    a: "Yes. You can unpack and inspect your items as you would in a shop. For a change-of-mind return, we may reduce your refund if extra use or damage reduces the item's value."
   },
   {
     q: "Who pays for return postage?",
