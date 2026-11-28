@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
+import { changeOfMindPostage, faultyItemPostage } from "@/lib/returns";
 
 export const metadata: Metadata = {
   title: "Terms",
@@ -12,7 +13,7 @@ export default function TermsPage() {
     <LegalPage
       eyebrow="Legal"
       title="Terms of service"
-      updatedAt="27 November 2026"
+      updatedAt="28 November 2026"
       intro="These terms explain how customers can use the PulseTap website, products, activation flow, profile tools and checkout."
       sections={[
         {
@@ -85,6 +86,7 @@ export default function TermsPage() {
         {
           title: "Returns and issues",
           body: (
+            <>
             <p>
               Visit our <Link className="text-pulse hover:text-white" href="/returns">returns and refunds page</Link> to
               send a return or cancellation request, report a faulty or incorrect item, and find the return address.
@@ -92,6 +94,9 @@ export default function TermsPage() {
               Genuinely personalised products and business purchases may have different cancellation rights.
               Product activation alone is not treated as an automatic reason to reject a return. Your statutory rights are unaffected.
             </p>
+            <p>{changeOfMindPostage} {faultyItemPostage}</p>
+            <p>This postage policy applies to orders placed after it was shown before purchase. For earlier orders, the terms provided when you ordered and your statutory rights still apply.</p>
+            </>
           )
         },
         {

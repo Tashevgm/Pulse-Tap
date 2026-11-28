@@ -8,6 +8,7 @@ import { productDetailUrl } from "@/lib/product-urls";
 import { groupShopItems } from "@/lib/catalog";
 import { cardPackSize, priceCart, type CartLine } from "@/lib/cart-pricing";
 import { deliveryAmount, formatPrice, freeShippingThreshold } from "@/lib/commerce";
+import { changeOfMindPostage } from "@/lib/returns";
 
 type ShopItem = {
   id: string;
@@ -369,6 +370,8 @@ export function ShopCart({ items, variantIds, initialVariantId, optionLabel, chi
           ) : null}
 
           {error ? <p className="mt-4 rounded-2xl border border-coral/30 bg-coral/10 px-4 py-3 text-sm text-white/78">{error}</p> : null}
+
+          {cartItems.length > 0 && <p className="mt-4 text-sm leading-6 text-white/65">{changeOfMindPostage} <Link href="/returns" className="text-pulse underline underline-offset-4">Returns policy</Link></p>}
 
           <button
             type="button"

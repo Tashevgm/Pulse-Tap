@@ -1,5 +1,7 @@
 export const returnsEmail = "info@pulse-tap.com";
 export const returnsAddress = ["PulseTap Returns", "29 Ingestre Road", "Stafford", "ST17 4DJ", "United Kingdom"];
+export const changeOfMindPostage = "If you change your mind, you pay the return postage.";
+export const faultyItemPostage = "If your item is faulty, damaged on arrival or incorrect, we cover return postage. Contact us before sending it back.";
 export const returnStatuses = {
   new: "New request", reviewing: "Under review", awaiting_return: "Awaiting your return",
   received: "Return received", refunded: "Refund confirmed", replaced: "Replacement arranged", closed: "Closed"

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Mail, MapPin, PackageCheck } from "lucide-react";
 import { ReturnRequestForm } from "@/components/return-request-form";
-import { returnsAddress, returnsEmail } from "@/lib/returns";
+import { returnsAddress, returnsEmail, changeOfMindPostage, faultyItemPostage } from "@/lib/returns";
 import { pageMetadata } from "@/lib/seo";
 import { getReturnOrderContext } from "@/lib/return-order-links";
 
@@ -30,7 +30,7 @@ const questions = [
   },
   {
     q: "Who pays for return postage?",
-    a: "Contact us before posting a faulty or incorrect item so we can arrange return postage. For a change-of-mind return, any return charge depends on the terms provided when you placed your order. We will confirm the arrangements with you."
+    a: `${changeOfMindPostage} ${faultyItemPostage}`
   },
   {
     q: "Do I need an account or an order number?",
@@ -66,7 +66,7 @@ export default async function ReturnsPage() {
               <MapPin className="h-6 w-6 text-pulse" aria-hidden="true" />
               <h2 className="mt-4 text-2xl font-semibold">Where to send your return</h2>
               <address className="mt-4 text-lg not-italic leading-8 text-white/80">{returnsAddress.map(line => <span className="block" key={line}>{line}</span>)}</address>
-              <p className="mt-5 text-base leading-7 text-white/65">For faulty or incorrect products, contact us before posting so we can arrange the right solution and return postage.</p>
+              <p className="mt-5 text-base leading-7 text-white/65">{faultyItemPostage}</p>
               <p className="mt-3 text-base leading-7 text-white/65">For an eligible consumer cancellation, send the items back within 14 days of telling us. Keep proof of posting.</p>
             </div>
             <div className="rounded-3xl border border-white/10 p-6 sm:p-8">
