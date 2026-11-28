@@ -13,11 +13,13 @@ type ActivatePageProps = {
   searchParams: Promise<{
     claim?: string;
     destination?: string;
+    activationCode?: string;
+    error?: string;
   }>;
 };
 
 export default async function ActivatePage({ searchParams }: ActivatePageProps) {
-  const { claim = "", destination = "" } = await searchParams;
+  const { claim = "", destination = "", activationCode = "", error = "" } = await searchParams;
   const detectedCard = claim ? await findCardByClaimToken(claim) : null;
   const cookieStore = await cookies();
   const profile = await getCurrentProfile(cookieStore.get("pulsetap_user_id")?.value);
@@ -33,18 +35,21 @@ export default async function ActivatePage({ searchParams }: ActivatePageProps) 
           <p className="mt-5 max-w-xl text-base leading-7 text-white/66">
             Tap your card, add your link and activate. Stands can also use their QR code.
           </p>
-          <div className="mt-8 grid gap-3 text-sm text-white/62 sm:grid-cols-3 lg:grid-cols-1">
-            {["Card detected", "Paste destination", "Tap activate"].map((item, index) => (
-              <div key={item} className="rounded-3xl border border-white/10 bg-white/[0.055] p-4">
+          <ol aria-label="Activation instructions" className="mt-8 space-y-3 text-sm text-white/62">
+            {["Tap your card, or enter its activation code", "Paste your destination link", "Complete the form and select Activate Card"].map((item, index) => (
+              <li key={item} className="flex items-start gap-3">
                 <span className="text-pulse">0{index + 1}</span>
-                <p className="mt-2 font-medium text-white">{item}</p>
-              </div>
+                <p>{item}</p>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
+        <div>
+        {error ? <p role="alert" className="mb-4 text-coral">Google sign-in was not completed. Your card and destination are preserved. Try again or complete the account fields.</p> : null}
         <ActivateForm
           claimToken={detectedCard ? claim : ""}
           initialRedirectUrl={destination}
+          initialActivationCode={activationCode}
           isSignedIn={Boolean(profile)}
           detectedCard={
             detectedCard
@@ -58,6 +63,7 @@ export default async function ActivatePage({ searchParams }: ActivatePageProps) 
               : null
           }
         />
+        </div>
       </section>
     </main>
   );

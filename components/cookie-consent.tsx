@@ -133,7 +133,7 @@ export function CookieConsent() {
               <span>
                 <span className="font-semibold text-white">Analytics cookies</span>
                 <span className="mt-1 block text-sm leading-6 text-white/60">
-                  Help us understand website usage through Microsoft Clarity.
+                  Help us understand website usage through Microsoft Clarity and Google Tag Manager.
                 </span>
               </span>
               <input

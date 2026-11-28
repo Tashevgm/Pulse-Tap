@@ -5,6 +5,7 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { CookieConsent } from "@/components/cookie-consent";
 import { ClarityAnalytics } from "@/components/clarity-analytics";
+import { GoogleTagManager } from "@/components/google-tag-manager";
 import { CommerceAnalytics } from "@/components/commerce-analytics";
 import { JsonLd } from "@/components/json-ld";
 import { absoluteUrl, siteUrl } from "@/lib/seo";
@@ -66,6 +67,7 @@ export default function RootLayout({
         {children}
         <Footer />
         <ClarityAnalytics />
+        <GoogleTagManager />
         <CommerceAnalytics />
         <CookieConsent />
       </body>

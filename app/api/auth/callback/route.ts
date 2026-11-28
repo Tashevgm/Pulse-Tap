@@ -11,16 +11,19 @@ export async function GET(request: Request) {
   const tokenHash = requestUrl.searchParams.get("token_hash");
   const type = requestUrl.searchParams.get("type");
   const next = safeInternalPath(requestUrl.searchParams.get("next"));
+  function failureUrl(fallback: string) {
+    return new URL(next === "/activate" || next.startsWith("/activate?") ? next : fallback, requestUrl.origin);
+  }
 
   if (authError) {
-    const signupUrl = new URL("/signup", requestUrl.origin);
+    const signupUrl = failureUrl("/signup");
     signupUrl.searchParams.set("error", authError);
     signupUrl.searchParams.set("message", authErrorDescription ?? "Google sign in was not completed.");
     return NextResponse.redirect(signupUrl);
   }
 
   if (!code && !tokenHash) {
-    const signupUrl = new URL("/signup", requestUrl.origin);
+    const signupUrl = failureUrl("/signup");
     signupUrl.searchParams.set("error", "missing-code");
     signupUrl.searchParams.set("message", "The verification link is missing a login code. Try signing in again.");
     return NextResponse.redirect(signupUrl);
@@ -35,7 +38,7 @@ export async function GET(request: Request) {
     : await supabase.auth.exchangeCodeForSession(code as string);
 
   if (error) {
-    const loginUrl = new URL("/login", requestUrl.origin);
+    const loginUrl = failureUrl("/login");
     loginUrl.searchParams.set("error", "callback");
     loginUrl.searchParams.set(
       "message",
@@ -66,7 +69,7 @@ export async function GET(request: Request) {
       });
       return response;
     } catch (profileError) {
-      const signupUrl = new URL("/signup", requestUrl.origin);
+      const signupUrl = failureUrl("/signup");
       signupUrl.searchParams.set("error", "profile");
       signupUrl.searchParams.set(
         "message",
@@ -76,7 +79,7 @@ export async function GET(request: Request) {
     }
   }
 
-  const signupUrl = new URL("/signup", requestUrl.origin);
+  const signupUrl = failureUrl("/signup");
   signupUrl.searchParams.set("error", "no-user");
   signupUrl.searchParams.set("message", "Google login completed, but no user account was returned.");
   return NextResponse.redirect(signupUrl);

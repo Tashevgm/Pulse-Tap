@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { normalizeUrl } from "@/lib/cards";
+import { validateAccount, validateDestination } from "@/lib/activation-validation";
 import { activateCard, activateCardByClaimToken, findCardByActivationCode, findCardByClaimToken } from "@/lib/card-repository";
 import { ensureActivationProfile, getCurrentProfile } from "@/lib/user-repository";
 import { hasSupabaseEnv, createSupabaseServerClient } from "@/lib/supabase/server";
@@ -21,41 +21,16 @@ export async function POST(request: Request) {
       };
     };
 
-    const activationCode = body.activationCode?.trim() ?? "";
-    const claimToken = body.claimToken?.trim() ?? "";
-    const redirectUrl = normalizeUrl(body.redirectUrl ?? "");
-
-    if ((!activationCode && !claimToken) || !redirectUrl) {
-      return NextResponse.json(
-        {
-          ok: false,
-          message: "Card claim or activation code and destination URL are required."
-        },
-        { status: 400 }
-      );
-    }
-
-    let parsedUrl: URL;
-    try {
-      parsedUrl = new URL(redirectUrl);
-    } catch {
-      return NextResponse.json(
-        {
-          ok: false,
-          message: "Use a valid destination URL."
-        },
-        { status: 400 }
-      );
-    }
-
-    if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-      return NextResponse.json(
-        {
-          ok: false,
-          message: "Only http and https destination URLs are supported."
-        },
-        { status: 400 }
-      );
+    const activationCode = typeof body.activationCode === "string" ? body.activationCode.trim() : "";
+    const claimToken = typeof body.claimToken === "string" ? body.claimToken.trim() : "";
+    const destination = validateDestination(typeof body.redirectUrl === "string" ? body.redirectUrl : "");
+    const redirectUrl = destination.url;
+    const errors = {
+      ...(!activationCode && !claimToken ? { activationCode: "Enter your activation code or tap or scan your card." } : {}),
+      ...(destination.error ? { redirectUrl: destination.error } : {})
+    };
+    if (Object.keys(errors).length) {
+      return NextResponse.json({ ok: false, message: "Check the highlighted fields.", errors }, { status: 400 });
     }
 
     const card = claimToken
@@ -66,7 +41,8 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           ok: false,
-          message: "Card was not found. Tap or scan the card again."
+          message: "Card was not found. Tap or scan the card again.",
+          errors: { activationCode: "Card not found. Check your activation code or tap or scan your card again." }
         },
         { status: 404 }
       );
@@ -87,34 +63,9 @@ export async function POST(request: Request) {
       const email = account?.email?.trim().toLowerCase() ?? "";
       const password = account?.password ?? "";
 
-      if (!name || !email || !password) {
-        return NextResponse.json(
-          {
-            ok: false,
-            message: "Create an account with your name, email and password so you can manage this card later."
-          },
-          { status: 401 }
-        );
-      }
-
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        return NextResponse.json(
-          {
-            ok: false,
-            message: "Enter a valid email address."
-          },
-          { status: 400 }
-        );
-      }
-
-      if (password.length < 8) {
-        return NextResponse.json(
-          {
-            ok: false,
-            message: "Password must be at least 8 characters."
-          },
-          { status: 400 }
-        );
+      const errors = validateAccount({ name, email, password });
+      if (Object.keys(errors).length) {
+        return NextResponse.json({ ok: false, message: "Check your account details.", errors }, { status: 400 });
       }
 
       const supabase = await createSupabaseServerClient();
@@ -137,7 +88,8 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             ok: false,
-            message: error?.message ?? "Could not create this account."
+            message: error?.message ?? "Could not create this account.",
+            errors: { [error?.code === "weak_password" ? "password" : "email"]: error?.message ?? "Could not create this account. Try signing in with Google." }
           },
           { status: 400 }
         );
@@ -162,7 +114,8 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           ok: false,
-          message: "Card was not found. Tap or scan the card again."
+          message: "Card was not found. Tap or scan the card again.",
+          errors: { activationCode: "Card not found. Check your activation code or tap or scan your card again." }
         },
         { status: 404 }
       );
@@ -175,7 +128,7 @@ export async function POST(request: Request) {
         to: emailProfile.email,
         card: activatedCard,
         dashboardUrl: new URL("/dashboard", requestUrl.origin).toString()
-      });
+      }).catch(() => console.error("Activation confirmation email failed"));
     }
 
     const response = NextResponse.json({

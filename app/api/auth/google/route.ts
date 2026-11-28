@@ -21,7 +21,9 @@ export async function GET(request: Request) {
   });
 
   if (error || !data.url) {
-    return NextResponse.redirect(new URL("/signup?error=google", requestUrl.origin));
+    const retry = new URL(next.startsWith("/activate?") || next === "/activate" ? next : "/signup", requestUrl.origin);
+    retry.searchParams.set("error", "google");
+    return NextResponse.redirect(retry);
   }
 
   return NextResponse.redirect(data.url);
