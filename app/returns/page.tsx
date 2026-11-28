@@ -3,6 +3,7 @@ import { Mail, MapPin, PackageCheck } from "lucide-react";
 import { ReturnRequestForm } from "@/components/return-request-form";
 import { returnsAddress, returnsEmail } from "@/lib/returns";
 import { pageMetadata } from "@/lib/seo";
+import { getReturnOrderContext } from "@/lib/return-order-links";
 
 export const metadata = pageMetadata("/returns", "Returns & Refunds", "Start a PulseTap return, report a faulty product or get help with your order. Find our return address and the next steps.");
 
@@ -29,7 +30,9 @@ const questions = [
   }
 ];
 
-export default function ReturnsPage() {
+export default async function ReturnsPage() {
+  let order = null;
+  try { order = await getReturnOrderContext(); } catch { /* Keep the guest form available. */ }
   return (
     <main className="bg-ink">
       <section className="bg-premium-radial px-5 pb-12 pt-12 md:pt-20">
@@ -49,7 +52,7 @@ export default function ReturnsPage() {
 
       <section className="px-5 pb-16">
         <div className="mx-auto grid max-w-7xl gap-6 lg:grid-cols-[1.25fr_0.75fr] lg:items-start">
-          <ReturnRequestForm />
+          <ReturnRequestForm order={order} />
           <aside className="space-y-5">
             <div id="return-address" className="scroll-mt-24 rounded-3xl border border-white/10 bg-white/[0.035] p-6 sm:p-8">
               <MapPin className="h-6 w-6 text-pulse" aria-hidden="true" />

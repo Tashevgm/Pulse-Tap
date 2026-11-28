@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 import type { Card } from "@/lib/cards";
-import { returnsAddress, returnsEmail, returnReasons, returnReceiptText, type ReturnRequest } from "@/lib/returns";
+import { returnsAddress, returnsEmail, returnReasons, returnStatuses, returnReceiptText, type ReturnRequest, type ReturnStatus } from "@/lib/returns";
 
 const from = "PulseTap <noreply@pulse-tap.com>";
 const siteUrl = "https://www.pulse-tap.com";
@@ -111,7 +111,7 @@ export async function sendReturnRequestEmail({ submission, reference, idempotenc
     to: returnsEmail, replyTo: submission.email, subject: `Return request: ${reference}`, idempotencyKey,
     text: returnReceiptText(submission, reference),
     html: shell({ preheader: `New return request ${reference}. Reply to the customer to arrange the next steps.`,
-      content: `${titleBlock("RETURN REQUEST", "A customer needs help with an order", "Reply to this email to contact the customer. Check the order and agree the return, replacement or refund as appropriate. No refund has been issued automatically.")}${returnDetails(submission, reference)}` })
+      content: `${titleBlock("RETURN REQUEST", "A customer needs help with an order", "Reply to this email to contact the customer. Check the order and agree the return, replacement or refund as appropriate. No refund has been issued automatically.")}${returnDetails(submission, reference)}${button("Open returns list", `${siteUrl}/admin/returns`)}` })
   });
 }
 
@@ -126,6 +126,22 @@ export async function sendReturnReceiptEmail({ submission, reference, idempotenc
         <p style="color:#52616d;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:23px;"><strong>Return address</strong><br />${returnsAddress.map(escapeHtml).join("<br />")}</p>
         <p style="color:#52616d;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:23px;">For a faulty or incorrect item, please contact us before posting so we can arrange the right solution and any return postage. For an eligible change-of-mind cancellation, return the items within 14 days of telling us.</p>
         ${button("Returns information", `${siteUrl}/returns`)}` })
+  });
+}
+
+export async function sendReturnStatusEmail({ to, reference, status, message, tracking, refund, idempotencyKey }: {
+  to: string; reference: string; status: ReturnStatus; message: string; tracking: string;
+  refund: { amount: number; currency: string } | null; idempotencyKey: string;
+}) {
+  const refundText = status === "refunded" && refund ? `Refund confirmed: ${formatCurrency(refund.amount, refund.currency)}. Your bank may take several days to display it.` : "";
+  return sendEmail({ to, replyTo: returnsEmail, subject: `PulseTap return update: ${reference}`, idempotencyKey,
+    text: [`Reference: ${reference}`, returnStatuses[status], message, tracking ? `Postage tracking: ${tracking}` : "", refundText, `Reply to ${returnsEmail} if you need help.`].filter(Boolean).join("\n"),
+    html: shell({ preheader: `An update about your return ${reference}.`, content:
+      `${titleBlock("RETURN UPDATE", returnStatuses[status], `Reference: ${escapeHtml(reference)}`)}
+      ${message ? `<p style="color:#52616d;font-family:Arial,sans-serif;font-size:16px;line-height:26px;">${escapeHtml(message).replace(/\n/g, "<br />")}</p>` : ""}
+      ${tracking ? detailTable([["Postage tracking", escapeHtml(tracking)]]) : ""}
+      ${refundText ? `<p style="color:#52616d;font-family:Arial,sans-serif;font-size:14px;line-height:23px;">${escapeHtml(refundText)}</p>` : ""}
+      <p style="color:#52616d;font-family:Arial,sans-serif;font-size:14px;line-height:23px;">Reply to this email if you need help.</p>` })
   });
 }
 
@@ -255,7 +271,8 @@ export async function sendOrderConfirmationEmail({
   currency,
   shippingName,
   shippingAddress,
-  dashboardUrl
+  dashboardUrl,
+  returnsUrl
 }: {
   to: string;
   productName: string;
@@ -265,6 +282,7 @@ export async function sendOrderConfirmationEmail({
   shippingName?: string | null;
   shippingAddress?: string | null;
   dashboardUrl: string;
+  returnsUrl?: string;
 }) {
   const safeShippingName = shippingName ? escapeHtml(shippingName) : "";
   const safeShippingAddress = shippingAddress ? escapeHtml(shippingAddress).replace(/\n/g, "<br />") : "";
@@ -291,7 +309,8 @@ export async function sendOrderConfirmationEmail({
           <p style="margin:0;color:#52616d;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:21px;"><strong style="color:#263641;">Delivery:</strong> Royal Mail delivery is usually 1–2 business days after dispatch.</p>
         </div>
         ${button("Open your profile", dashboardUrl)}
-        <p style="margin:15px 0 0;color:#71808b;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:21px;">When your card arrives, tap it to open the activation flow and connect it to your destination.</p>`
+        <p style="margin:15px 0 0;color:#71808b;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:21px;">When your card arrives, tap it to open the activation flow and connect it to your destination.</p>
+        <p style="margin:18px 0 0;color:#52616d;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:21px;">Need to return something? <a href="${safeLink(returnsUrl || `${siteUrl}/returns`)}" style="color:#087f83;text-decoration:underline;">Start a return for this order</a>. Keep this email private; this link opens your order details.</p>`
     })
   });
 }

@@ -53,7 +53,7 @@ fs.mkdirSync(output, { recursive: true });
     await page.locator("form").getByRole("alert").waitFor();
     assert.equal(await page.locator("#return-items").inputValue(), "My whole order");
     await submit.click();
-    await page.getByRole("heading", { name: "Your request has been sent." }).waitFor();
+    await page.getByRole("heading", { name: "Your request has been saved." }).waitFor();
     assert.equal(requests.length, 2);
     assert.equal(requests[0].requestId, requests[1].requestId, "Retry should keep its request ID");
     assert.equal(requests[1].orderReference, "");
@@ -72,8 +72,8 @@ fs.mkdirSync(output, { recursive: true });
     await page.locator("#return-items").fill("One review stand");
     await page.locator("#return-reason").selectOption("faulty");
     await submit.click();
-    await page.getByRole("heading", { name: "Your request has been sent." }).waitFor();
-    assert.ok((await page.getByRole("status").innerText()).includes("confirmation email could not be sent"));
+    await page.getByRole("heading", { name: "Your request has been saved." }).waitFor();
+    assert.ok((await page.getByRole("status").innerText()).includes("confirmation email is waiting to be sent"));
     assert.equal(requests.at(-1).reason, "faulty");
     assert.ok(await page.getByRole("button", { name: "Save confirmation" }).isVisible());
     assert.deepEqual(errors, []);
@@ -87,6 +87,24 @@ fs.mkdirSync(output, { recursive: true });
     await page.goto(`${origin}/support`, { waitUntil: "networkidle" });
     assert.equal(await page.getByRole("link", { name: "Returns & order help", exact: true }).getAttribute("href"), "/returns");
     console.log("PASS support entry, cancellation download and sitemap");
+
+    // These requests carry no Supabase session. Auth must reject before any write or email.
+    const privatePage = await context.request.get(`${origin}/admin/returns`, { maxRedirects: 0 });
+    assert.equal(privatePage.status(), 307);
+    assert.ok(privatePage.headers().location.includes('/login?next='));
+    assert.ok(privatePage.headers()['x-robots-tag'].includes('noindex'));
+    assert.ok(privatePage.headers()['cache-control'].includes('no-store'));
+    const denied = await context.request.post(`${origin}/api/admin/returns/11111111-2222-4333-8444-555555555555`, {
+      headers: { origin, cookie: 'pulsetap_user_id=forged', 'content-type': 'application/json' }, data: {}
+    });
+    assert.equal(denied.status(), 403);
+    const cron = await context.request.get(`${origin}/api/automations/emails`, { headers: { 'x-vercel-cron': '1' } });
+    assert.equal(cron.status(), 401);
+    const invalidLink = await context.request.get(`${origin}/returns/start/invalid`, { maxRedirects: 0 });
+    assert.equal(invalidLink.status(), 303);
+    assert.ok(invalidLink.headers().location.endsWith('/returns?link=unavailable'));
+    assert.equal(invalidLink.headers()['referrer-policy'], 'no-referrer');
+    console.log('PASS private page, forged legacy cookie rejection, protected cron and invalid order-link fallback');
 
     const noJs = await browser.newContext({ javaScriptEnabled: false });
     await noJs.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());

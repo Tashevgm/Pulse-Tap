@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runAbandonedCheckoutAutomation } from "@/lib/abandoned-checkout-automation";
 import { sendEmailVerificationReminderEmail } from "@/lib/email";
+import { deliverReturnEmails } from "@/lib/return-email-worker";
 import {
   claimEmailVerificationReminder,
   readEmailVerificationReminderCandidates,
@@ -12,10 +13,6 @@ export const runtime = "nodejs";
 
 function isAuthorized(request: Request) {
   const cronSecret = process.env.CRON_SECRET;
-
-  if (request.headers.get("x-vercel-cron") === "1") {
-    return true;
-  }
 
   if (!cronSecret) {
     return false;
@@ -46,6 +43,8 @@ async function runEmailAutomations(request: Request) {
   let verificationRemindersFailed = 0;
   let abandonedCheckoutEmailsSent = 0;
   let abandonedCheckoutEmailsFailed = 0;
+  let returnEmailsSent = 0;
+  let returnEmailsFailed = 0;
 
   // Run each automation independently.
   try {
@@ -99,7 +98,15 @@ async function runEmailAutomations(request: Request) {
     console.error("Could not run abandoned checkout email automation.", error);
   }
 
-  const ok = verificationRemindersFailed === 0 && abandonedCheckoutEmailsFailed === 0;
+  try {
+    const result = await deliverReturnEmails();
+    returnEmailsSent = result.sent;
+    returnEmailsFailed = result.failed;
+  } catch {
+    returnEmailsFailed += 1;
+    console.error("Returns email queue is unavailable. Check the returns migration.");
+  }
+  const ok = verificationRemindersFailed === 0 && abandonedCheckoutEmailsFailed === 0 && returnEmailsFailed === 0;
 
   return NextResponse.json({
     ok,
@@ -107,7 +114,9 @@ async function runEmailAutomations(request: Request) {
     verificationRemindersSkipped,
     verificationRemindersFailed,
     abandonedCheckoutEmailsSent,
-    abandonedCheckoutEmailsFailed
+    abandonedCheckoutEmailsFailed,
+    returnEmailsSent,
+    returnEmailsFailed
   }, { status: ok ? 200 : 500 });
 }
 

@@ -47,12 +47,23 @@ for (const [name, change] of [
 
 function harness(options = {}) {
   const sent = [];
+  const saved = [];
   const mod = loader({
     "next/server": { NextResponse: { json: (body, options) => ({ body, ...options }) } },
-    "@/lib/email": {
-      sendReturnRequestEmail: async (args) => { if (options.ownerFailure) throw Error("Unavailable"); sent.push({ type: "owner", ...args }); },
-      sendReturnReceiptEmail: async (args) => { if (options.receiptFailure) throw Error("Unavailable"); sent.push({ type: "receipt", ...args }); }
-    }
+    "@/lib/return-order-links": { getReturnOrderContext: async () => null },
+    "@/lib/supabase/return-store": {
+      saveReturnRequest: async (submission, orderId) => {
+        if (options.storageFailure) throw Error("Unavailable");
+        saved.push({ submission, orderId });
+        return { id: "server-generated", reference: "PT-RET-SERVER123456" };
+      },
+      returnEmailState: async () => ({ receiptSent: !options.receiptFailure, ownerEmailSent: !options.ownerFailure })
+    },
+    "@/lib/return-email-worker": { deliverReturnEmails: async args => {
+      assert.ok(saved.length, "Persistence must precede delivery");
+      sent.push(args);
+      if (options.workerFailure) throw Error("Unavailable");
+    } }
   })("app/api/returns/route.ts");
   function run(body = valid, headers = {}) {
     return mod.POST(new Request("https://example.com/api/returns", {
@@ -60,31 +71,30 @@ function harness(options = {}) {
       body: typeof body === "string" ? body : JSON.stringify(body)
     }));
   }
-  return { run, sent };
+  return { run, sent, saved };
 }
 
-test("success sends support first, then a durable customer receipt, with no payment action", async () => {
+test("success persists before sending and uses a server-generated reference", async () => {
   const h = harness();
   const result = await h.run();
   assert.equal(result.status, 200);
   assert.equal(result.body.ok, true);
   assert.equal(result.body.receiptSent, true);
-  assert.deepEqual(h.sent.map(x => x.type), ["owner", "receipt"]);
-  assert.equal(h.sent[0].reference, result.body.reference);
+  assert.equal(h.sent.length, 1);
+  assert.equal(h.saved.length, 1);
+  assert.equal(result.body.reference, "PT-RET-SERVER123456");
+  assert.equal(h.saved[0].orderId, null);
   assert.equal(result.headers["Cache-Control"], "no-store");
 });
 
-test("retries use stable provider keys and edited submissions get distinct keys", async () => {
+test("retries preserve the client key for database idempotency", async () => {
   const h = harness();
   await h.run(); await h.run();
-  assert.equal(h.sent[0].idempotencyKey, h.sent[2].idempotencyKey);
-  assert.equal(h.sent[1].idempotencyKey, h.sent[3].idempotencyKey);
-  await h.run({ ...valid, items: "Only the white card" });
-  assert.notEqual(h.sent[0].idempotencyKey, h.sent[4].idempotencyKey);
+  assert.equal(h.saved[0].submission.requestId, h.saved[1].submission.requestId);
 });
 
-test("support delivery failure never claims success or sends a customer receipt", async () => {
-  const h = harness({ ownerFailure: true });
+test("storage failure never claims success or attempts email delivery", async () => {
+  const h = harness({ storageFailure: true });
   const result = await h.run();
   assert.equal(result.status, 503);
   assert.equal(result.body.ok, false);
@@ -97,7 +107,23 @@ test("receipt failure preserves the submitted request and explicitly reports the
   assert.equal(result.status, 202);
   assert.equal(result.body.ok, true);
   assert.equal(result.body.receiptSent, false);
-  assert.deepEqual(h.sent.map(x => x.type), ["owner"]);
+  assert.equal(h.saved.length, 1);
+  assert.equal(result.body.deliveryPending, true);
+});
+
+test("worker failure preserves the request and reports email delivery as pending", async () => {
+  const h = harness({ workerFailure: true });
+  const result = await h.run();
+  assert.equal(result.status, 202);
+  assert.equal(result.body.ok, true);
+  assert.equal(result.body.receiptSent, false);
+  assert.equal(h.saved.length, 1);
+});
+
+test("expired order links never attach an unverified order", async () => {
+  const h = harness();
+  assert.equal((await h.run({ ...valid, linkedOrder: true, orderId: "forged" })).status, 400);
+  assert.equal(h.saved.length, 0);
 });
 
 test("untrusted origins, malformed JSON, oversized content and invalid inputs send nothing", async () => {
@@ -112,7 +138,7 @@ test("untrusted origins, malformed JSON, oversized content and invalid inputs se
 });
 
 test("the per-instance attempt limit provides email fallback rather than silently dropping a request", async () => {
-  const h = harness({ ownerFailure: true });
+  const h = harness({ storageFailure: true });
   for (let i = 0; i < 5; i++) assert.equal((await h.run()).status, 503);
   const result = await h.run();
   assert.equal(result.status, 429);

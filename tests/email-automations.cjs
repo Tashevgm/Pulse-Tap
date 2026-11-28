@@ -23,7 +23,12 @@ test('daily automation no longer sends review emails',async()=>{
     'next/server':{NextResponse:{json:(body,options)=>({body,status:options?.status??200})}},
     '@/lib/abandoned-checkout-automation':{runAbandonedCheckoutAutomation:async()=>({sent:0,failed:0})},
     '@/lib/email':{},
+    '@/lib/return-email-worker':{deliverReturnEmails:async()=>({sent:0,failed:0})},
     '@/lib/supabase/email-automations':{readEmailVerificationReminderCandidates:async()=>[]}
   });
-  const result=await mod.GET(new Request('https://example.com',{headers:{'x-vercel-cron':'1'}}));assert.equal(result.status,200);assert.equal(result.body.ok,true);assert.equal('reviewRequestsSent' in result.body,false);
+  const old=process.env.CRON_SECRET;process.env.CRON_SECRET='test-cron-secret';
+  try {
+    assert.equal((await mod.GET(new Request('https://example.com',{headers:{'x-vercel-cron':'1'}}))).status,401);
+    const result=await mod.GET(new Request('https://example.com',{headers:{authorization:'Bearer test-cron-secret'}}));assert.equal(result.status,200);assert.equal(result.body.ok,true);assert.equal('reviewRequestsSent' in result.body,false);
+  } finally {if(old===undefined)delete process.env.CRON_SECRET;else process.env.CRON_SECRET=old;}
 });

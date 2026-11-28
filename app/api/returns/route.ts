@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { parseReturnRequest, returnReference } from "@/lib/returns";
-import { sendReturnRequestEmail, sendReturnReceiptEmail } from "@/lib/email";
+import { parseReturnRequest } from "@/lib/returns";
+import { getReturnOrderContext, selectedReturnItems } from "@/lib/return-order-links";
+import { saveReturnRequest, returnEmailState } from "@/lib/supabase/return-store";
+import { deliverReturnEmails } from "@/lib/return-email-worker";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-// Short-lived, per-instance abuse protection. No order or customer database access.
+// Short-lived, per-instance protection; infrastructure rate limiting is still recommended.
 const attempts = new Map<string, { count: number; expires: number }>();
 const windowMs = 15 * 60 * 1000;
 function allowRequest(request: Request) {
@@ -36,30 +38,40 @@ export async function POST(request: Request) {
   if (!allowRequest(request)) return reply({ ok: false, message: "Too many attempts. Please try later or email info@pulse-tap.com directly." }, 429);
 
   let submission;
+  let orderId: string | null = null;
   try {
     const body = await request.text();
     if (Buffer.byteLength(body, "utf8") > 8000) return reply({ ok: false, message: "Please shorten your message." }, 413);
-    submission = parseReturnRequest(JSON.parse(body));
+    const input = JSON.parse(body);
+    if (input?.linkedOrder === true) {
+      let order;
+      try { order = await getReturnOrderContext(); }
+      catch { return reply({ ok: false, message: "We could not load your order. Please try again or email info@pulse-tap.com." }, 503); }
+      if (!order) return reply({ ok: false, message: "Your order link has expired. Refresh this page or use the standard returns form." }, 400);
+      orderId = order.id;
+      input.email = order.email;
+      input.orderReference = order.id;
+      if (order.items.length) input.items = selectedReturnItems(input.selectedItems, order);
+    }
+    submission = parseReturnRequest(input);
   } catch (error) {
     return reply({ ok: false, message: error instanceof SyntaxError ? "Please check your request and try again." : error instanceof Error ? error.message : "Please check your request." }, 400);
   }
 
-  const reference = returnReference(submission.requestId);
-  // Stable for retries, but different edited submissions cannot suppress each other.
-  const digest = createHash("sha256").update(JSON.stringify(submission)).digest("hex");
-  const idempotencyKey = `return-v1/${submission.requestId}/${digest}`;
+  let saved;
   try {
-    await sendReturnRequestEmail({ submission, reference, idempotencyKey: `${idempotencyKey}/owner` });
-  } catch {
-    // No success acknowledgement before the support email is accepted.
-    return reply({ ok: false, message: "We could not confirm your request was sent. Please retry or email info@pulse-tap.com directly." }, 503);
+    saved = await saveReturnRequest(submission, orderId);
+  } catch (error) {
+    if (typeof error === "object" && error && "message" in error && String(error.message).includes("RETURN_ID_CONFLICT")) {
+      return reply({ ok: false, message: "This request was already saved with different details. Refresh to send a new request." }, 409);
+    }
+    return reply({ ok: false, message: "We could not save your request. Please retry or email info@pulse-tap.com directly." }, 503);
   }
-
-  let receiptSent = true;
+  // The database and both email jobs are committed together before any delivery.
+  let delivery = { receiptSent: false, ownerEmailSent: false };
   try {
-    await sendReturnReceiptEmail({ submission, reference, idempotencyKey: `${idempotencyKey}/receipt` });
-  } catch {
-    receiptSent = false;
-  }
-  return reply({ ok: true, reference, receiptSent }, receiptSent ? 200 : 202);
+    await deliverReturnEmails({ requestId: saved.id, limit: 2 });
+    delivery = await returnEmailState(saved.id);
+  } catch { /* A queued request remains saved even when delivery is unavailable. */ }
+  return reply({ ok: true, reference: saved.reference, ...delivery, deliveryPending: !delivery.receiptSent || !delivery.ownerEmailSent }, delivery.receiptSent && delivery.ownerEmailSent ? 200 : 202);
 }

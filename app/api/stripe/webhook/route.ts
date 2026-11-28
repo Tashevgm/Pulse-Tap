@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createStripeClient } from "@/lib/stripe";
 import { sendOrderConfirmationEmail } from "@/lib/email";
+import { orderReturnUrl } from "@/lib/return-order-links";
 import { sendOwnerOrderNotifications } from "@/lib/order-notifications";
 import {
   claimOrderConfirmationEmail,
@@ -167,7 +168,8 @@ export async function POST(request: Request) {
         currency: session.currency ?? claimedOrder.currency,
         shippingName,
         shippingAddress,
-        dashboardUrl: `${origin}/dashboard`
+        dashboardUrl: `${origin}/dashboard`,
+        returnsUrl: orderReturnUrl(origin, claimedOrder)
       });
     } catch (emailError) {
       if (claimedOrder.orderConfirmationEmailSentAt) {
