@@ -20,7 +20,7 @@ fs.mkdirSync(output, { recursive: true });
       requests.push(route.request().postDataJSON());
       const failure = mode === "fail-once" && requests.length === 1;
       return route.fulfill({ status: failure ? 503 : mode === "receipt-failure" ? 202 : 200,
-        contentType: "application/json", body: JSON.stringify(failure ? { ok: false, message: "Delivery unavailable. Please retry." } : { ok: true, reference: "PT-RET-TEST00000001", receiptSent: mode !== "receipt-failure" }) });
+        contentType: "application/json", body: JSON.stringify(failure ? { ok: false, message: "Delivery unavailable. Please retry." } : { ok: true, reference: "PT-RET-TEST00000001", saved: !mode.startsWith("email-only"), receiptSent: mode !== "receipt-failure" && mode !== "email-only-receipt-failure" }) });
     });
     // The form must also work on phones that lack AbortSignal.timeout.
     await context.addInitScript(() => { AbortSignal.timeout = undefined; });
@@ -78,6 +78,21 @@ fs.mkdirSync(output, { recursive: true });
     assert.ok(await page.getByRole("button", { name: "Save confirmation" }).isVisible());
     assert.deepEqual(errors, []);
     console.log("PASS acknowledgement failure is explicit and customer can still save their request");
+
+    for (const emailMode of ['email-only', 'email-only-receipt-failure']) {
+      mode = emailMode;
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.locator('#return-name').fill('Return Test');
+      await page.locator('#return-email').fill('return-test@example.com');
+      await page.locator('#return-items').fill('One review card');
+      await submit.click();
+      await page.getByRole('heading', { name: 'Your request has been sent.' }).waitFor();
+      const message = await page.getByRole('status').innerText();
+      assert.ok(!message.includes('request is saved'));
+      assert.ok(!message.includes('waiting to be sent'));
+      if (emailMode.endsWith('receipt-failure')) assert.ok(message.includes('confirmation email could not be sent'));
+    }
+    console.log('PASS email-only launch mode never claims database storage or queued delivery');
 
     const formResponse = await context.request.get(`${origin}/returns/cancellation-form.txt`);
     assert.equal(formResponse.status(), 200);

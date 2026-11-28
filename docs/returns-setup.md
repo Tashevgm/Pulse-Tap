@@ -1,6 +1,6 @@
 # Returns: setup and daily use
 
-This change is local to the review branch. No live deployment, real emails, carrier bookings or refunds were performed during implementation.
+The website can launch before the optional saved-returns migration is installed: a definite missing returns table or RPC uses email delivery instead. In that mode support delivery must succeed before the customer sees success; the screen says "sent", not "saved". Failed confirmation emails are disclosed and are not described as queued. Email-only requests are not listed in the private workspace and are not automatically backfilled after migration. Generic database failures do not enable this fallback. No real test emails, carrier bookings or refunds were performed during implementation.
 
 ## Activate storage
 
@@ -21,10 +21,10 @@ The local review worktree has the chosen admin address and generated local secre
 
 ## Customer flow
 
-1. Customers use `/returns` without signing in. Requests and both initial email jobs commit in one transaction before any delivery is attempted.
+1. Customers use `/returns` without signing in. Once storage is installed, requests and both initial email jobs commit in one transaction before any delivery is attempted. Until then, the email-only launch path described above applies.
 2. New order-confirmation emails include an HMAC-signed order link. It is valid for one year from order creation. Older confirmations retain their existing links; this change does not send replacement emails.
 3. Opening a valid link exchanges it for a one-hour HttpOnly, SameSite cookie and redirects to the clean `/returns` URL. Completed order details and Stripe-purchased line items prefill the form. The token itself never enters the form or client props. Treat the email link as private; avoid sharing it and redact `/returns/start/*` paths in any hosting/request logs or analytics.
-4. If a link expires, customers can still use the guest form or email support. Stripe outages retain the free-text product field. The form never claims a request is saved if database storage fails.
+4. If a link expires, customers can still use the guest form or email support. Stripe outages retain the free-text product field. The form never claims a request is saved if database storage fails or is not installed.
 5. Packs are selectable purchased line items. Customers can explain a partial-pack return in their message; refunds are not calculated automatically from current list prices.
 
 ## Merchant flow

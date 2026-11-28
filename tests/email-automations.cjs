@@ -23,6 +23,7 @@ test('daily automation no longer sends review emails',async()=>{
     'next/server':{NextResponse:{json:(body,options)=>({body,status:options?.status??200})}},
     '@/lib/abandoned-checkout-automation':{runAbandonedCheckoutAutomation:async()=>({sent:0,failed:0})},
     '@/lib/email':{},
+    '@/lib/returns':{isMissingReturnsSetup:error=>error?.code==='PGRST205'||error?.code==='PGRST202'},
     '@/lib/return-email-worker':{deliverReturnEmails:async()=>({sent:0,failed:0})},
     '@/lib/supabase/email-automations':{readEmailVerificationReminderCandidates:async()=>[]}
   });

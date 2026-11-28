@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { runAbandonedCheckoutAutomation } from "@/lib/abandoned-checkout-automation";
 import { sendEmailVerificationReminderEmail } from "@/lib/email";
 import { deliverReturnEmails } from "@/lib/return-email-worker";
+import { isMissingReturnsSetup } from "@/lib/returns";
 import {
   claimEmailVerificationReminder,
   readEmailVerificationReminderCandidates,
@@ -45,6 +46,7 @@ async function runEmailAutomations(request: Request) {
   let abandonedCheckoutEmailsFailed = 0;
   let returnEmailsSent = 0;
   let returnEmailsFailed = 0;
+  let returnsStorageReady = true;
 
   // Run each automation independently.
   try {
@@ -102,9 +104,12 @@ async function runEmailAutomations(request: Request) {
     const result = await deliverReturnEmails();
     returnEmailsSent = result.sent;
     returnEmailsFailed = result.failed;
-  } catch {
-    returnEmailsFailed += 1;
-    console.error("Returns email queue is unavailable. Check the returns migration.");
+  } catch (error) {
+    if (isMissingReturnsSetup(error)) returnsStorageReady = false;
+    else {
+      returnEmailsFailed += 1;
+      console.error("Returns email queue is unavailable.");
+    }
   }
   const ok = verificationRemindersFailed === 0 && abandonedCheckoutEmailsFailed === 0 && returnEmailsFailed === 0;
 
@@ -116,7 +121,8 @@ async function runEmailAutomations(request: Request) {
     abandonedCheckoutEmailsSent,
     abandonedCheckoutEmailsFailed,
     returnEmailsSent,
-    returnEmailsFailed
+    returnEmailsFailed,
+    returnsStorageReady
   }, { status: ok ? 200 : 500 });
 }
 

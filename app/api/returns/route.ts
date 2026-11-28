@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { parseReturnRequest } from "@/lib/returns";
+import { parseReturnRequest, returnReference, isMissingReturnsSetup, type ReturnRequest } from "@/lib/returns";
+import { sendReturnRequestEmail, sendReturnReceiptEmail } from "@/lib/email";
 import { getReturnOrderContext, selectedReturnItems } from "@/lib/return-order-links";
 import { saveReturnRequest, returnEmailState } from "@/lib/supabase/return-store";
 import { deliverReturnEmails } from "@/lib/return-email-worker";
@@ -25,6 +26,23 @@ function allowRequest(request: Request) {
 
 function reply(body: object, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", ...(status === 429 ? { "Retry-After": "900" } : {}) } });
+}
+
+// Launch safely before the additive migration is installed. Only a definite
+// missing table/function permits this path; transient database failures do not.
+async function sendEmailOnlyRequest(submission: ReturnRequest) {
+  const reference = returnReference(submission.requestId);
+  const digest = createHash("sha256").update(JSON.stringify(submission)).digest("hex");
+  const key = `return-email-only/${submission.requestId}/${digest}`;
+  try {
+    await sendReturnRequestEmail({ submission, reference, idempotencyKey: `${key}/owner` });
+  } catch {
+    return reply({ ok: false, message: "We could not send your request. Please retry or email info@pulse-tap.com directly." }, 503);
+  }
+  let receiptSent = true;
+  try { await sendReturnReceiptEmail({ submission, reference, idempotencyKey: `${key}/receipt` }); }
+  catch { receiptSent = false; }
+  return reply({ ok: true, reference, saved: false, ownerEmailSent: true, receiptSent, deliveryPending: false }, receiptSent ? 200 : 202);
 }
 
 export async function POST(request: Request) {
@@ -62,6 +80,7 @@ export async function POST(request: Request) {
   try {
     saved = await saveReturnRequest(submission, orderId);
   } catch (error) {
+    if (isMissingReturnsSetup(error)) return sendEmailOnlyRequest(submission);
     if (typeof error === "object" && error && "message" in error && String(error.message).includes("RETURN_ID_CONFLICT")) {
       return reply({ ok: false, message: "This request was already saved with different details. Refresh to send a new request." }, 409);
     }
@@ -73,5 +92,5 @@ export async function POST(request: Request) {
     await deliverReturnEmails({ requestId: saved.id, limit: 2 });
     delivery = await returnEmailState(saved.id);
   } catch { /* A queued request remains saved even when delivery is unavailable. */ }
-  return reply({ ok: true, reference: saved.reference, ...delivery, deliveryPending: !delivery.receiptSent || !delivery.ownerEmailSent }, delivery.receiptSent && delivery.ownerEmailSent ? 200 : 202);
+  return reply({ ok: true, reference: saved.reference, saved: true, ...delivery, deliveryPending: !delivery.receiptSent || !delivery.ownerEmailSent }, delivery.receiptSent && delivery.ownerEmailSent ? 200 : 202);
 }

@@ -14,7 +14,7 @@ export function ReturnRequestForm({ order }: { order?: ReturnOrderContext | null
   const [ready, setReady] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [sent, setSent] = useState<{ submission: ReturnRequest; reference: string; receiptSent: boolean } | null>(null);
+  const [sent, setSent] = useState<{ submission: ReturnRequest; reference: string; receiptSent: boolean; saved: boolean } | null>(null);
 
   useEffect(() => setReady(true), []);
 
@@ -52,7 +52,7 @@ export function ReturnRequestForm({ order }: { order?: ReturnOrderContext | null
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.message || "Your request could not be sent. Please try again.");
-      setSent({ submission, reference: result.reference, receiptSent: result.receiptSent });
+      setSent({ submission, reference: result.reference, receiptSent: result.receiptSent, saved: result.saved !== false });
     } catch (failure) {
       setError(failure instanceof Error && failure.name !== "TimeoutError" && failure.name !== "AbortError"
         ? failure.message : "We could not confirm your request was sent. Please retry or email info@pulse-tap.com directly.");
@@ -75,10 +75,10 @@ export function ReturnRequestForm({ order }: { order?: ReturnOrderContext | null
   if (sent) return (
     <div role="status" className="rounded-3xl border border-pulse/25 bg-pulse/5 p-6 sm:p-8">
       <CheckCircle2 className="h-9 w-9 text-pulse" aria-hidden="true" />
-      <h2 className="mt-5 text-2xl font-semibold">Your request has been saved.</h2>
+      <h2 className="mt-5 text-2xl font-semibold">{sent.saved ? "Your request has been saved." : "Your request has been sent."}</h2>
       <p className="mt-3 text-base leading-7 text-white/70">Your reference: <strong className="break-all text-white">{sent.reference}</strong></p>
       <p className="mt-3 text-base leading-7 text-white/65">
-        {sent.receiptSent ? "Check your email for confirmation. We will reply with the next steps." : "Your request is saved. Your confirmation email is waiting to be sent. Please save a copy below."}
+        {sent.receiptSent ? "Check your email for confirmation. We will reply with the next steps." : sent.saved ? "Your request is saved. Your confirmation email is waiting to be sent. Please save a copy below." : "Your request reached our support team, but your confirmation email could not be sent. Please save a copy below."}
       </p>
       <p className="mt-3 text-sm leading-6 text-white/55">This confirms your request, not approval of a refund or replacement.</p>
       <button type="button" onClick={saveReceipt} className="focus-ring mt-6 rounded-full bg-white px-5 py-3 text-base font-semibold text-ink transition hover:bg-pulse">Save confirmation</button>

@@ -7,6 +7,9 @@ export const returnStatuses = {
   received: "Return received", refunded: "Refund confirmed", replaced: "Replacement arranged", closed: "Closed"
 } as const;
 export type ReturnStatus = keyof typeof returnStatuses;
+export function isMissingReturnsSetup(error: unknown) {
+  return Boolean(error && typeof error === "object" && "code" in error && (error.code === "PGRST205" || error.code === "PGRST202"));
+}
 export const returnReasons = {
   return: "Return or cancel an order",
   faulty: "Faulty or damaged product",
@@ -60,7 +63,7 @@ export function returnReceiptText(request: ReturnRequest, reference: string) {
     "PulseTap return request", `Reference: ${reference}`, `Name: ${request.name}`, `Email: ${request.email}`,
     `Order reference: ${request.orderReference || "Not provided"}`, `Request: ${returnReasons[request.reason]}`,
     `Items: ${request.items}`, request.message ? `Message: ${request.message}` : "",
-    "", "This confirms your request was saved. A refund or replacement has not yet been approved or processed.",
+    "", "This confirms your return request. A refund or replacement has not yet been approved or processed.",
     "", "Return address:", ...returnsAddress, "", `Contact: ${returnsEmail}`
   ].filter(line => line !== "").join("\n");
 }

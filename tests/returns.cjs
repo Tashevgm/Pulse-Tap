@@ -48,11 +48,17 @@ for (const [name, change] of [
 function harness(options = {}) {
   const sent = [];
   const saved = [];
+  const mail = [];
   const mod = loader({
     "next/server": { NextResponse: { json: (body, options) => ({ body, ...options }) } },
     "@/lib/return-order-links": { getReturnOrderContext: async () => null },
+    "@/lib/email": {
+      sendReturnRequestEmail: async args => { if (options.ownerFailure) throw Error("Unavailable"); mail.push({ kind: "owner", ...args }); },
+      sendReturnReceiptEmail: async args => { if (options.receiptFailure) throw Error("Unavailable"); mail.push({ kind: "receipt", ...args }); }
+    },
     "@/lib/supabase/return-store": {
       saveReturnRequest: async (submission, orderId) => {
+        if (options.missingSetup) throw { code: options.missingSetup };
         if (options.storageFailure) throw Error("Unavailable");
         saved.push({ submission, orderId });
         return { id: "server-generated", reference: "PT-RET-SERVER123456" };
@@ -71,7 +77,7 @@ function harness(options = {}) {
       body: typeof body === "string" ? body : JSON.stringify(body)
     }));
   }
-  return { run, sent, saved };
+  return { run, sent, saved, mail };
 }
 
 test("success persists before sending and uses a server-generated reference", async () => {
@@ -124,6 +130,39 @@ test("expired order links never attach an unverified order", async () => {
   const h = harness();
   assert.equal((await h.run({ ...valid, linkedOrder: true, orderId: "forged" })).status, 400);
   assert.equal(h.saved.length, 0);
+});
+
+for (const code of ["PGRST205", "PGRST202"]) test(`missing setup ${code} sends emails without claiming database storage`, async () => {
+  const h = harness({ missingSetup: code });
+  const result = await h.run();
+  assert.equal(result.status, 200);
+  assert.equal(result.body.saved, false);
+  assert.equal(result.body.ownerEmailSent, true);
+  assert.equal(result.body.receiptSent, true);
+  assert.deepEqual(h.mail.map(email => email.kind), ["owner", "receipt"]);
+  assert.equal(h.saved.length, 0);
+  assert.equal(h.sent.length, 0);
+  await h.run();
+  assert.equal(h.mail[0].idempotencyKey, h.mail[2].idempotencyKey);
+});
+
+test("email-only mode requires support delivery and reports a missing customer receipt truthfully", async () => {
+  const failed = harness({ missingSetup: "PGRST205", ownerFailure: true });
+  assert.equal((await failed.run()).status, 503);
+  assert.equal(failed.mail.length, 0);
+  const receipt = harness({ missingSetup: "PGRST205", receiptFailure: true });
+  const result = await receipt.run();
+  assert.equal(result.status, 202);
+  assert.equal(result.body.saved, false);
+  assert.equal(result.body.receiptSent, false);
+  assert.equal(result.body.deliveryPending, false);
+  assert.deepEqual(receipt.mail.map(email => email.kind), ["owner"]);
+});
+
+test("transient database errors never silently switch an existing returns system to email-only", async () => {
+  const h = harness({ storageFailure: true });
+  assert.equal((await h.run()).status, 503);
+  assert.equal(h.mail.length, 0);
 });
 
 test("untrusted origins, malformed JSON, oversized content and invalid inputs send nothing", async () => {
