@@ -13,7 +13,7 @@ export type UserProfile = {
   createdAt: string;
 };
 
-const dataDirectory = path.join(process.cwd(), "data");
+const dataDirectory = process.env.PULSETAP_DATA_DIR || path.join(process.cwd(), "data");
 const usersFile = path.join(dataDirectory, "users.json");
 
 const demoGoogleUser: UserProfile = {

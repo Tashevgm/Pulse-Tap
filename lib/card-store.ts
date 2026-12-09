@@ -3,7 +3,7 @@ import path from "node:path";
 import { unstable_noStore as noStore } from "next/cache";
 import { CARD_DATABASES, normalizeUrl, seedCardDatabases, type Card, type CardDatabase } from "@/lib/cards";
 
-const dataDirectory = path.join(process.cwd(), "data");
+const dataDirectory = process.env.PULSETAP_DATA_DIR || path.join(process.cwd(), "data");
 
 const databaseFiles: Record<CardDatabase, string> = {
   google: path.join(dataDirectory, "google-cards.json"),

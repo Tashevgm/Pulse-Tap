@@ -229,6 +229,7 @@ export function ActivateForm({
 
             <Link
               href={googleNext}
+              prefetch={false}
               className="focus-ring mt-4 flex w-full items-center justify-center gap-3 rounded-full border border-white/14 bg-white/8 px-5 py-4 text-sm font-semibold text-white transition hover:bg-white/14"
             >
               <span className="grid h-6 w-6 place-items-center rounded-full bg-white text-base font-bold text-ink">G</span>
